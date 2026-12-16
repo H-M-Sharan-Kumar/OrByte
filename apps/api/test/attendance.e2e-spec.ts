@@ -242,6 +242,10 @@ describe('register, analytics, absentees and export', () => {
     expect(s2.held).toBe(res.body.data.sessions.length);
     expect(s2.statuses).toHaveLength(res.body.data.sessions.length);
     expect((await api().get(`/api/v1/attendance/register?allocationId=${alloc['CSE 3A']}`).set('Cookie', them)).status).toBe(404);
+
+    // The student detail carries the same per-subject figures, for the caller's classes only.
+    const detail = (await api().get(`/api/v1/students/${s2.id}`).set('Cookie', me)).body.data;
+    expect(detail.attendance).toEqual([expect.objectContaining({ allocationId: alloc['CSE 3A'], present: s2.present, held: s2.held, percentage: s2.percentage })]);
   });
 
   it('flags students under the threshold', async () => {

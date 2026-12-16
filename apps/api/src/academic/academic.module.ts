@@ -239,8 +239,24 @@ export class AcademicService {
     });
     // Outside the faculty's rosters looks the same as not existing.
     if (!s) throw new NotFoundException('Student not found.');
+    // Attendance in the caller's own classes only, one line per subject and group.
+    const records = await prisma.attendanceRecord.findMany({
+      where: { studentId: s.id, classSession: { allocation: { facultyProfileId: c.facultyId, termId: term.id } } },
+      select: { status: true, classSession: { select: { allocation: { select: { id: true, subject: { select: { code: true, name: true } }, teachingGroup: { select: { name: true } } } } } } },
+    });
+    const bySubject = new Map<string, { allocationId: string; subject: { code: string; name: string }; group: string; present: number; held: number }>();
+    for (const r of records) {
+      const a = r.classSession.allocation;
+      const row = bySubject.get(a.id) ?? { allocationId: a.id, subject: a.subject, group: a.teachingGroup.name, present: 0, held: 0 };
+      row.held++;
+      if (r.status === 'PRESENT') row.present++;
+      bySubject.set(a.id, row);
+    }
+    const attendance = [...bySubject.values()]
+      .sort((x, y) => x.subject.code.localeCompare(y.subject.code))
+      .map((row) => ({ ...row, percentage: Math.round((row.present / row.held) * 1000) / 10 }));
     const { enrollments, groupMembers, ...rest } = s;
-    return { ...rest, enrollment: enrollments[0] ?? null, groups: groupMembers.map((m) => m.group) };
+    return { ...rest, enrollment: enrollments[0] ?? null, groups: groupMembers.map((m) => m.group), attendance };
   }
 }
 

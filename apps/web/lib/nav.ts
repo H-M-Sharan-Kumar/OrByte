@@ -1,4 +1,4 @@
-/** Main navigation. Sections other than the dashboard show a placeholder until their phase ships. */
+/** Main navigation. Sections without their own route yet (Marks) show the [section] placeholder. */
 export const NAV = [
   { href: '/', label: 'Dashboard' },
   { href: '/timetable', label: 'Timetable' },

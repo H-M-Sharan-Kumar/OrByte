@@ -31,8 +31,10 @@ Phases 1 to 3 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) 
 - a dashboard with today's classes
 - attendance: pick a class by date, enter a short-USN list or tick the roster, check, submit, then correct with a reason inside the window
 - the attendance register, with below-75% flags and an Excel download
+- timetable: a week at a time, with holidays and attendance buttons
+- students: search by USN or name; each student's section, batches and attendance in your classes
 
-Timetable, Students and Marks show a "coming soon" placeholder until their screens are built.
+Marks shows a "coming soon" placeholder until their screens are built.
 
 ## Run locally
 

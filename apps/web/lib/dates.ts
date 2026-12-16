@@ -11,3 +11,9 @@ export const shortDate = (iso: string) =>
 /** "24 December, 1:30 am" for an instant, in the institution's timezone. */
 export const dateTimeIn = (iso: string, timeZone: string) =>
   new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone }).format(new Date(iso));
+
+/** Calendar arithmetic on ISO dates (UTC, so no daylight-saving or timezone drift). */
+export const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+
+/** The Monday of the ISO week containing the date. */
+export const mondayOf = (iso: string) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
