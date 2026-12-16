@@ -2,12 +2,18 @@
 
 n8n is the delivery and orchestration layer only (see `docs/product/WORKFLOWS_N8N.md`). Academic rules live in NestJS.
 
-| ID | n8n name | n8n id | Status |
-|---|---|---|---|
-| WF-N8N-01 | OrByte – Event notifications | `vRCD8o7cLMIxRTWL` | Built, **inactive**. Backend side done (outbox relay + internal API). |
-| WF-N8N-03 | OrByte – Daily reminders | `NV2384da4lHdLsB0` | Built, **inactive**. Backend side done. |
-| WF-N8N-04 | OrByte | `GZKq5my7x0Xbrqlr` | Built, **inactive**. Waits for the backend inbound endpoint. |
-| WF-N8N-08 | OrByte – Errors | `glTKEGxeU7hZDOHl` | Built, **inactive**. Error workflow for all of the above. |
+All automation lives in **one n8n workflow, "OrByte"** (`evZwN1p39tHFkHaO`, built, **inactive**), with four separate sections. Each section has its own trigger and node group, and the node names are prefixed with the section number:
+
+| Section | Trigger | Former ID |
+|---|---|---|
+| 1 · Event notifications | Webhook `POST /webhook/orbyte-events` | WF-N8N-01 |
+| 2 · Daily reminders | Schedule Mon–Sat 07:30 IST | WF-N8N-03 |
+| 3 · WhatsApp inbound relay | WhatsApp trigger | WF-N8N-04 |
+| 4 · Error alerts | Error Trigger (fires on any failure in this workflow) | WF-N8N-08 |
+
+The earlier separate workflows (`vRCD8o7cLMIxRTWL`, `NV2384da4lHdLsB0`, `glTKEGxeU7hZDOHl`, `GZKq5my7x0Xbrqlr`) are archived. The legacy prototype "FacultyFlow - WhatsApp assistant" (`aYxM1nn1kN6Y403P`) is inactive and superseded. Archive it once OrByte is live.
+
+Trade-off of one workflow: publishing or deactivating affects all four sections together, and section 3 can only go live once the backend WhatsApp endpoint exists. Until then, disable the section 3 trigger node before publishing.
 
 ## How the backend and n8n talk
 
@@ -18,36 +24,34 @@ n8n is the delivery and orchestration layer only (see `docs/product/WORKFLOWS_N8
   - `GET reminders/daily?date=YYYY-MM-DD` → `{reminders: [{recipient, subject, text, url, pending}]}`.
 
 ## Activation order (one time)
-1. Backend `.env`: set `N8N_EVENTS_WEBHOOK_URL` (WF-N8N-01's production webhook URL, path `orbyte-events`), `N8N_SIGNING_SECRET` (≥ 32 chars) and `N8N_SERVICE_TOKEN` (≥ 32 chars).
-2. n8n: create the Variable `ORBYTE_SIGNING_SECRET` (same value as `N8N_SIGNING_SECRET`). Create the credentials `OrByte backend service token` (Custom Auth, header `Authorization: Bearer <N8N_SERVICE_TOKEN>`) and `OrByte SMTP`.
-3. Fill the "OrByte settings" placeholders (API base URL, sender) and the operator address in WF-N8N-08.
-4. Publish **WF-N8N-08 first**, then set it as the Error workflow of 01, 03 and 04 (n8n refuses an unpublished error workflow).
-5. Publish WF-N8N-01 and WF-N8N-03.
+1. Backend `.env`: set `N8N_EVENTS_WEBHOOK_URL` (the production URL of section 1's webhook, path `orbyte-events`), `N8N_SIGNING_SECRET` (≥ 32 chars) and `N8N_SERVICE_TOKEN` (≥ 32 chars).
+2. n8n: create the Variable `ORBYTE_SIGNING_SECRET` (same value as `N8N_SIGNING_SECRET`). Create the credentials `OrByte backend service token` (Custom Auth, header `Authorization: Bearer <N8N_SERVICE_TOKEN>`), `OrByte SMTP` and, for section 3, `OrByte WhatsApp Business`.
+3. Fill the placeholders: API base URL and sender in "1 · Settings", "2 · Settings" and "3 · Normalize inbound message", plus the operator address in "4 · Email the operator".
+4. Disable "3 · WhatsApp inbound" until the backend endpoint exists, and deactivate FacultyFlow before enabling it (they share the WhatsApp trigger).
+5. Publish "OrByte".
 
-## WF-N8N-01 — Event notifications
+## Section 1 · Event notifications
 - **Trigger:** Webhook `POST /webhook/orbyte-events`, responds through a node.
 - **Nodes:** OrByte settings → Verify signature (Code: HMAC + 5-minute freshness) → Signature valid? → Accept event (202) → Fetch notification (3 retries) → Should deliver? → Email the faculty member (SMTP, 3 retries) → Report delivered / Report failed (error output).
 - **Conditions:** an invalid or stale signature returns 401 and stops the run. `deliver: false` ends quietly.
-- **Error handling:** an email failure is reported to the backend as `failed`. A backend fetch failure fails the run (→ WF-N8N-08). The outbox does not resend after a 202, so delivery is at most once per event.
+- **Error handling:** an email failure is reported to the backend as `failed`. A backend fetch failure fails the run (→ section 4). The outbox does not resend after a 202, so delivery is at most once per event.
 - **Retention:** successful runs are not stored.
 - **Tests:** a valid signed event sends one email and records `notification.sent`; a wrong signature gets 401 with no backend call; a 5-minute-old timestamp gets 401; an event type the backend does not notify on (deliver=false) sends nothing.
 
-## WF-N8N-03 — Daily reminders
+## Section 2 · Daily reminders
 - **Trigger:** Schedule, cron `0 30 7 * * 1-6` (Mon–Sat 07:30, Asia/Kolkata).
 - **Nodes:** OrByte settings → Fetch reminders (3 retries) → One item per faculty member (Split Out `data.reminders`) → Email the reminder (SMTP, 3 retries, continue on error).
 - **Conditions:** no reminders means no items and nothing is sent. The backend lists classes from the last 7 days that ended without attendance, plus draft assessments.
-- **Error handling:** one failed email doesn't stop the others. A failed fetch fails the run (→ WF-N8N-08).
+- **Error handling:** one failed email doesn't stop the others. A failed fetch fails the run (→ section 4).
 - **Tests:** a faculty member with a missed class gets one email naming it; a faculty member with nothing pending gets none.
 
-## WF-N8N-08 — Errors
-- **Trigger:** Error Trigger (set as the Error workflow of every OrByte workflow).
+## Section 4 · Error alerts
+- **Trigger:** Error Trigger. n8n fires it automatically when any section of this workflow fails (production runs only).
 - **Action:** emails the operator the workflow, failed node, error message and execution link.
-
-The legacy prototype "FacultyFlow - WhatsApp assistant" (`aYxM1nn1kN6Y403P`) is inactive and superseded by WF-N8N-04. Archive it once OrByte is live.
 
 ---
 
-## WF-N8N-04 — OrByte (WhatsApp inbound relay)
+## Section 3 · WhatsApp inbound relay
 
 | Field | Value |
 |---|---|
@@ -60,10 +64,10 @@ The legacy prototype "FacultyFlow - WhatsApp assistant" (`aYxM1nn1kN6Y403P`) is 
 | Nodes | 1. WhatsApp inbound → 2. Normalize inbound message (Set) → 3. Is an inbound message? (IF) → 4. Forward to OrByte backend (HTTP POST) → 5. Backend returned a reply? (IF) → 6. Send backend reply (WhatsApp). The HTTP error output goes to 7. Send "service unavailable" (WhatsApp). |
 | Conditions | Node 3: the message id and sender are non-empty, otherwise end silently (delivery-status events). Node 5: `data.reply.text` is non-empty, otherwise end (the backend chose not to reply). |
 | Output | At most one WhatsApp text reply to the sender. |
-| Timeout | 15 s per backend call, 60 s per execution. |
+| Timeout | 15 s per backend call, 180 s per execution. |
 | Retry | Backend call: 3 tries, 2 s apart. After the last failure, the sender gets the fixed "Nothing was saved" message. |
 | Idempotency | Header `Idempotency-Key` = WhatsApp message id (`wamid…`). The backend must dedupe on it, so retries and Meta redeliveries never double-process. |
-| Failure notification | The sender is told that nothing was saved. Operator alerting arrives with WF-N8N-08 (set it as this workflow's error workflow when it exists). |
+| Failure notification | The sender is told that nothing was saved. The operator is alerted by section 4. |
 | Data retention | Successful executions are not saved. Failed executions are saved for debugging and must be pruned per the retention policy. |
 | What it must never do | Parse commands, match USNs, check authorization, compute attendance/marks, or write to the database. |
 
@@ -102,9 +106,4 @@ The backend owns all of the following:
 5. When the backend returns `reply: null`, no message is sent.
 6. A non-text message (image) is forwarded. The backend decides the reply (e.g. "only text commands are supported").
 
-### Setup before activation
-1. Create the credentials `OrByte backend service token` and `OrByte WhatsApp Business` in n8n.
-2. Replace the URL placeholder in "Forward to OrByte backend".
-3. Deploy the backend endpoint above.
-4. Deactivate the FacultyFlow prototype, because both workflows use the same WhatsApp trigger.
-5. Activate.
+See "Activation order" above.
