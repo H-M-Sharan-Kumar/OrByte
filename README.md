@@ -33,8 +33,9 @@ Phases 1 to 3 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) 
 - the attendance register, with below-75% flags and an Excel download
 - timetable: a week at a time, with holidays and attendance buttons
 - students: search by USN or name; each student's section, batches and attendance in your classes
+- marks: create an assessment (type, maximum, optional pass mark, decimals), enter or paste marks, save drafts, submit, then correct one student at a time with a reason; average, median and below-pass from the server
 
-Marks shows a "coming soon" placeholder until their screens are built.
+
 
 ## Run locally
 

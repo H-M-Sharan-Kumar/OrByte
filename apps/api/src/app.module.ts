@@ -3,6 +3,7 @@ import { AllowAnonymous, AuthModule } from '@thallesp/nestjs-better-auth';
 import { auth } from './auth/auth.js';
 import { AcademicModule } from './academic/academic.module.js';
 import { AttendanceModule } from './attendance/attendance.module.js';
+import { MarksModule } from './marks/marks.module.js';
 import { FacultyModule } from './faculty/faculty.module.js';
 import { prisma } from './prisma/client.js';
 
@@ -27,7 +28,7 @@ export class HealthController {
 
 // AuthModule registers its guard globally: every route requires a session unless marked @AllowAnonymous().
 @Module({
-  imports: [AuthModule.forRoot({ auth }), FacultyModule, AcademicModule, AttendanceModule],
+  imports: [AuthModule.forRoot({ auth }), FacultyModule, AcademicModule, AttendanceModule, MarksModule],
   controllers: [HealthController],
 })
 export class AppModule {}

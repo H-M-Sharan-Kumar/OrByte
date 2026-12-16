@@ -21,6 +21,7 @@ model Institution {
   timezone  String   @default("Asia/Kolkata")
   /// D2: days after confirmation during which faculty may self-correct attendance (reason required).
   attendanceCorrectionDays Int @default(7) @map("attendance_correction_days")
+  marksCorrectionDays      Int @default(7) @map("marks_correction_days")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -244,6 +245,7 @@ model Student {
   enrollments  StudentEnrollment[]
   groupMembers TeachingGroupMember[]
   attendance   AttendanceRecord[]
+  marks        StudentMark[]
 
   @@unique([institutionId, usn])
   @@index([institutionId, usnSuffix])
@@ -312,6 +314,7 @@ model SubjectAllocation {
   teachingGroup TeachingGroup    @relation(fields: [teachingGroupId], references: [id])
   timetable     TimetableEntry[]
   classSessions ClassSession[]
+  assessments   Assessment[]
 
   @@unique([subjectId, facultyProfileId, teachingGroupId])
   @@index([institutionId, facultyProfileId])
@@ -495,4 +498,87 @@ model OutboxEvent {
 
   @@index([dispatchedAt, createdAt])
   @@map("outbox_events")
+}
+
+// ---------- Phase 4: marks ----------
+
+/// Assignments are an assessment type, not a separate entity (D6). No CO/PO mapping in v1 (D16).
+enum AssessmentType {
+  INTERNAL
+  ASSIGNMENT
+  QUIZ
+  LAB
+  OTHER
+}
+
+enum AssessmentStatus {
+  DRAFT
+  SUBMITTED
+}
+
+model Assessment {
+  id                 String           @id @default(uuid()) @db.Uuid
+  institutionId      String           @map("institution_id") @db.Uuid
+  allocationId       String           @map("allocation_id") @db.Uuid
+  name               String
+  type               AssessmentType
+  maxMarks           Decimal          @map("max_marks") @db.Decimal(6, 2)
+  passMarks          Decimal?         @map("pass_marks") @db.Decimal(6, 2)
+  decimalPlaces      Int              @default(0) @map("decimal_places")
+  status             AssessmentStatus @default(DRAFT)
+  /// Bumped on every draft save; a save that names an older revision is rejected (optimistic concurrency).
+  revision           Int              @default(0)
+  submittedAt        DateTime?        @map("submitted_at")
+  correctableUntil   DateTime?        @map("correctable_until")
+  createdByFacultyId String           @map("created_by_faculty_id") @db.Uuid
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+
+  allocation SubjectAllocation @relation(fields: [allocationId], references: [id])
+  marks      StudentMark[]
+
+  @@unique([allocationId, name])
+  @@index([institutionId])
+  @@map("assessments")
+}
+
+/// One row per student per assessment. marks is null when the student was absent.
+model StudentMark {
+  id                 String   @id @default(uuid()) @db.Uuid
+  institutionId      String   @map("institution_id") @db.Uuid
+  assessmentId       String   @map("assessment_id") @db.Uuid
+  studentId          String   @map("student_id") @db.Uuid
+  marks              Decimal? @db.Decimal(6, 2)
+  absent             Boolean  @default(false)
+  version            Int      @default(1)
+  updatedByFacultyId String   @map("updated_by_faculty_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  assessment Assessment    @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  student    Student       @relation(fields: [studentId], references: [id])
+  versions   MarkVersion[]
+
+  @@unique([assessmentId, studentId])
+  @@index([studentId])
+  @@map("student_marks")
+}
+
+/// Exact prior values of a mark corrected after submission (C13).
+model MarkVersion {
+  id                 String   @id @default(uuid()) @db.Uuid
+  markId             String   @map("mark_id") @db.Uuid
+  version            Int // the version being replaced
+  previousMarks      Decimal? @map("previous_marks") @db.Decimal(6, 2)
+  previousAbsent     Boolean  @map("previous_absent")
+  newMarks           Decimal? @map("new_marks") @db.Decimal(6, 2)
+  newAbsent          Boolean  @map("new_absent")
+  reason             String
+  changedByFacultyId String   @map("changed_by_faculty_id") @db.Uuid
+  changedAt          DateTime @default(now()) @map("changed_at")
+
+  mark StudentMark @relation(fields: [markId], references: [id], onDelete: Cascade)
+
+  @@unique([markId, version])
+  @@map("mark_versions")
 }

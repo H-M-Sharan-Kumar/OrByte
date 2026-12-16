@@ -43,29 +43,19 @@ export function parseAttendance(text: string, roster: RosterStudent[], modeField
     return r;
   }
 
-  const byUsn = new Map(roster.map((s) => [s.usn.toUpperCase(), s]));
-  const bySuffix = new Map<string, RosterStudent[]>();
-  for (const s of roster) {
-    const suffix = s.usn.slice(-3).toUpperCase();
-    bySuffix.set(suffix, [...(bySuffix.get(suffix) ?? []), s]);
-  }
-
+  const resolve = usnResolver(roster);
   const seen = new Set<string>();
   for (const token of tokens) {
-    let student: RosterStudent | undefined;
-    if (token.length === 3) {
-      const matches = bySuffix.get(token) ?? [];
-      if (matches.length > 1) {
-        if (!r.ambiguous.includes(token)) r.ambiguous.push(token);
-        continue;
-      }
-      student = matches[0];
-    } else if (token.length > 3 && /^[A-Z0-9]+$/.test(token)) {
-      student = byUsn.get(token);
-    } else {
+    const found = resolve(token);
+    if (found === 'ambiguous') {
+      if (!r.ambiguous.includes(token)) r.ambiguous.push(token);
+      continue;
+    }
+    if (found === 'invalid') {
       r.invalid.push(token);
       continue;
     }
+    const student = found;
     if (!student) r.unmatched.push(token);
     else if (seen.has(student.id)) r.duplicates.push(token);
     else {
@@ -74,6 +64,28 @@ export function parseAttendance(text: string, roster: RosterStudent[], modeField
     }
   }
   return r;
+}
+
+/**
+ * Resolves one token against a roster: a 3-character suffix (must be unique in the roster) or a full USN.
+ * Shared by attendance lists and marks paste so both follow the same USN rules.
+ */
+export function usnResolver(roster: RosterStudent[]) {
+  const byUsn = new Map(roster.map((s) => [s.usn.toUpperCase(), s]));
+  const bySuffix = new Map<string, RosterStudent[]>();
+  for (const s of roster) {
+    const suffix = s.usn.slice(-3).toUpperCase();
+    bySuffix.set(suffix, [...(bySuffix.get(suffix) ?? []), s]);
+  }
+  return (raw: string): RosterStudent | undefined | 'ambiguous' | 'invalid' => {
+    const token = raw.trim().toUpperCase();
+    if (token.length === 3) {
+      const matches = bySuffix.get(token) ?? [];
+      return matches.length > 1 ? 'ambiguous' : matches[0];
+    }
+    if (token.length > 3 && /^[A-Z0-9]+$/.test(token)) return byUsn.get(token);
+    return 'invalid';
+  };
 }
 
 export const hasIssues = (r: ParseResult) =>
