@@ -184,6 +184,9 @@ describe('confirm', () => {
     expect((await preview(sid, { text: 'ABSENT: 001' })).status).toBe(409);
     expect((await api().patch(`/api/v1/class-sessions/${sid}/status`).set('Cookie', me).send({ status: 'CANCELLED' })).status).toBe(409);
 
+    const day = (await api().get('/api/v1/timetable?from=2026-09-28&to=2026-09-28').set('Cookie', me)).body.data;
+    expect(day.find((c: { sessionId: string }) => c.sessionId === sid).attendanceTaken).toBe(true);
+
     // audit + outbox are written with the submission
     expect(await prisma.auditLog.count({ where: { entityId: sid, action: 'attendance.submitted' } })).toBe(1);
     const event = await prisma.outboxEvent.findFirstOrThrow({ where: { type: 'attendance.submitted', payload: { path: ['classSessionId'], equals: sid } } });

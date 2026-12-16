@@ -29,8 +29,10 @@ Phases 1 to 3 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) 
 - sign in, forgot password and reset password
 - the app shell (sidebar, or a top bar with a menu on small screens)
 - a dashboard with today's classes
+- attendance: pick a class by date, enter a short-USN list or tick the roster, check, submit, then correct with a reason inside the window
+- the attendance register, with below-75% flags and an Excel download
 
-The other sections show a "coming soon" placeholder until their screens are built.
+Timetable, Students and Marks show a "coming soon" placeholder until their screens are built.
 
 ## Run locally
 

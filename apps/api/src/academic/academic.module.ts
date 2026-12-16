@@ -102,7 +102,7 @@ export class AcademicService {
     const byId = new Map(allocations.map((a) => [a.id, a]));
     const [holidays, stored] = await Promise.all([
       prisma.holiday.findMany({ where: { institutionId: c.institutionId, date: { gte: asDate(range.from), lte: asDate(range.to) } } }),
-      prisma.classSession.findMany({ where: { institutionId: c.institutionId, allocationId: { in: [...byId.keys()] }, date: { gte: asDate(range.from), lte: asDate(range.to) } } }),
+      prisma.classSession.findMany({ where: { institutionId: c.institutionId, allocationId: { in: [...byId.keys()] }, date: { gte: asDate(range.from), lte: asDate(range.to) } }, include: { _count: { select: { records: true } } } }),
     ]);
     const slots = allocations.flatMap((a) => a.timetable.map((t) => ({ allocationId: a.id, timetableEntryId: t.id, dayOfWeek: t.dayOfWeek, startTime: t.startTime, endTime: t.endTime })));
     const expected = expectedSessions(slots, range, { start: isoDate(term.startDate), end: isoDate(term.endDate) }, new Set(holidays.map((h) => isoDate(h.date))));
@@ -116,6 +116,7 @@ export class AcademicService {
         date, startTime, endTime, room,
         allocationId, subject: a.subject, group: { id: a.teachingGroup.id, name: a.teachingGroup.name, kind: a.teachingGroup.kind },
         sessionId: s?.id ?? null, kind: s?.kind ?? 'SCHEDULED', status: s?.status ?? 'SCHEDULED',
+        attendanceTaken: (s?._count.records ?? 0) > 0,
       };
     };
     const items = expected.map((e) => {
