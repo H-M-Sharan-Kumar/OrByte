@@ -1,0 +1,34 @@
+subject,unit,unit_title,topic,hours
+BAI301,1,Introduction and Arrays,Data structure classification and abstract data types,1
+BAI301,1,Introduction and Arrays,Arrays: representation and operations,2
+BAI301,1,Introduction and Arrays,Dynamic memory allocation,1
+BAI301,1,Introduction and Arrays,Structures and unions,1
+BAI301,1,Introduction and Arrays,Polynomials and sparse matrices,2
+BAI301,1,Introduction and Arrays,Strings and pattern matching,2
+BAI301,2,Stacks and Queues,Stack operations and array implementation,2
+BAI301,2,Stacks and Queues,Infix to postfix conversion and evaluation,2
+BAI301,2,Stacks and Queues,Recursion and the call stack,1
+BAI301,2,Stacks and Queues,Queues and circular queues,2
+BAI301,2,Stacks and Queues,Priority queues and deques,1
+BAI301,3,Linked Lists,Singly linked lists,2
+BAI301,3,Linked Lists,Doubly and circular linked lists,2
+BAI301,3,Linked Lists,Linked stacks and queues,1
+BAI301,3,Linked Lists,Polynomial addition with linked lists,2
+BAI301,3,Linked Lists,Header nodes and sparse matrix lists,1
+BAI301,4,Trees,Binary tree terminology and representation,1
+BAI301,4,Trees,Tree traversals,2
+BAI301,4,Trees,Threaded binary trees,1
+BAI301,4,Trees,Binary search trees,2
+BAI301,4,Trees,Heaps and heap sort,2
+BAI301,4,Trees,Expression trees,1
+BAI301,5,Graphs and Hashing,Graph representations,1
+BAI301,5,Graphs and Hashing,Breadth-first and depth-first search,2
+BAI301,5,Graphs and Hashing,Hashing and collision resolution,2
+BAI301,5,Graphs and Hashing,File organisation basics,1
+BAIOE01,1,IoT Fundamentals,What IoT is and where it is used,1
+BAIOE01,1,IoT Fundamentals,Sensors and actuators,2
+BAIOE01,1,IoT Fundamentals,Microcontrollers and boards,2
+BAIOE01,2,Connectivity,Wireless protocols for IoT,2
+BAIOE01,2,Connectivity,MQTT and CoAP,2
+BAIOE01,3,Data and Security,Cloud platforms and dashboards,2
+BAIOE01,3,Data and Security,IoT security basics,2

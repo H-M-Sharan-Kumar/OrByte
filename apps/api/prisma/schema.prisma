@@ -292,6 +292,7 @@ model Subject {
   institution Institution         @relation(fields: [institutionId], references: [id])
   department  Department          @relation(fields: [departmentId], references: [id])
   allocations SubjectAllocation[]
+  syllabus    Syllabus?
 
   @@unique([institutionId, code])
   @@map("subjects")
@@ -377,6 +378,7 @@ model ClassSession {
   timetableEntry TimetableEntry?        @relation(fields: [timetableEntryId], references: [id])
   submissions    AttendanceSubmission[]
   records        AttendanceRecord[]
+  topics         SessionTopic[]
 
   @@unique([allocationId, date, startTime])
   @@index([institutionId, date])
@@ -584,4 +586,66 @@ model MarkVersion {
 
   @@unique([markId, version])
   @@map("mark_versions")
+}
+
+/// Approved syllabus of a subject. v1: loaded by the operator import (manual first, D11); one current version per subject.
+model Syllabus {
+  id            String   @id @default(uuid()) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  subjectId     String   @unique @map("subject_id") @db.Uuid
+  approvedAt    DateTime @default(now()) @map("approved_at")
+
+  subject Subject        @relation(fields: [subjectId], references: [id])
+  units   SyllabusUnit[]
+
+  @@map("syllabi")
+}
+
+model SyllabusUnit {
+  id         String @id @default(uuid()) @db.Uuid
+  syllabusId String @map("syllabus_id") @db.Uuid
+  number     Int
+  title      String
+
+  syllabus Syllabus        @relation(fields: [syllabusId], references: [id], onDelete: Cascade)
+  topics   SyllabusTopic[]
+
+  @@unique([syllabusId, number])
+  @@map("syllabus_units")
+}
+
+/// Progress is weighted by teaching hours (PRD §12), not by topic count.
+model SyllabusTopic {
+  id       String  @id @default(uuid()) @db.Uuid
+  unitId   String  @map("unit_id") @db.Uuid
+  position Int
+  title    String
+  hours    Decimal @db.Decimal(5, 2)
+
+  unit     SyllabusUnit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  sessions SessionTopic[]
+
+  @@unique([unitId, title])
+  @@map("syllabus_topics")
+}
+
+enum TopicCoverage {
+  COMPLETED
+  PARTIAL
+}
+
+/// What was actually taught in a class session.
+model SessionTopic {
+  id             String        @id @default(uuid()) @db.Uuid
+  classSessionId String        @map("class_session_id") @db.Uuid
+  topicId        String        @map("topic_id") @db.Uuid
+  coverage       TopicCoverage
+  createdAt      DateTime      @default(now()) @map("created_at")
+
+  classSession ClassSession  @relation(fields: [classSessionId], references: [id])
+  topic        SyllabusTopic @relation(fields: [topicId], references: [id])
+
+  @@unique([classSessionId, topicId])
+  @@index([topicId])
+  @@map("session_topics")
 }

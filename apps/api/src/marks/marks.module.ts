@@ -328,5 +328,5 @@ export class MarksController {
   }
 }
 
-@Module({ imports: [AcademicModule], controllers: [MarksController], providers: [MarksService] })
+@Module({ imports: [AcademicModule], controllers: [MarksController], providers: [MarksService], exports: [MarksService] })
 export class MarksModule {}

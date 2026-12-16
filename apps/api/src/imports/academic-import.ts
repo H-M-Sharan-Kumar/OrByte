@@ -12,7 +12,7 @@ import { prisma } from '../prisma/client.js';
  * Everything runs in one transaction; a dry run, or any row error, rolls the whole import back.
  * Section references use "DEPT-SEMESTER-SECTION" (e.g. AIML-3-A); a section's own teaching group is named "AIML 3A".
  */
-export const FILE_ORDER = ['terms', 'departments', 'subjects', 'faculty', 'students', 'groups', 'allocations', 'timetable', 'holidays'] as const;
+export const FILE_ORDER = ['terms', 'departments', 'subjects', 'syllabus', 'faculty', 'students', 'groups', 'allocations', 'timetable', 'holidays'] as const;
 export type ImportFileName = (typeof FILE_ORDER)[number];
 export type ImportFiles = Partial<Record<ImportFileName, Record<string, string>[]>>;
 
@@ -36,6 +36,7 @@ const rowSchemas = {
   terms: z.object({ academic_year: z.string().regex(/^\d{4}-\d{2}$/, 'use e.g. 2026-27'), name: z.string().min(1), start_date: date, end_date: date, is_current: z.enum(['yes', 'no']).optional() }),
   departments: z.object({ code, name: z.string().min(1) }),
   subjects: z.object({ code, name: z.string().min(1), department: code, kind: z.enum(['THEORY', 'LAB']).optional(), credits: z.coerce.number().int().min(0).max(30).optional() }),
+  syllabus: z.object({ subject: code, unit: z.coerce.number().int().min(1).max(50), unit_title: z.string().min(1), topic: z.string().trim().min(1), hours: z.coerce.number().positive().max(99) }),
   faculty: z.object({ email: z.string().email().transform((s) => s.toLowerCase()), name: z.string().min(1), employee_code: z.string().optional(), department: code, designation: z.string().optional() }),
   students: z.object({ usn, name: z.string().min(1), email: z.string().email().optional(), term: z.string().min(1), section: sectionRef }),
   groups: z.object({ term: z.string().min(1), kind: z.enum(['BATCH', 'ELECTIVE']), name: z.string().min(1), section: sectionRef.optional(), usn }),
@@ -120,6 +121,9 @@ function handlers(tx: TransactionClient, inst: string, report: ImportReport, has
     (await tx.teachingGroup.findUnique({ where: { termId_name: { termId, name } } })) ?? fail(`unknown teaching group "${name}"`);
   const subject = async (c: string) =>
     (await tx.subject.findUnique({ where: { institutionId_code: { institutionId: inst, code: c } } })) ?? fail(`unknown subject ${c}`);
+
+  // Topic order = row order within a unit in this import.
+  const topicPosition = new Map<string, number>();
 
   /** Finds or creates a section and its SECTION teaching group. */
   const section = async (termId: string, ref: string) => {
@@ -237,6 +241,23 @@ function handlers(tx: TransactionClient, inst: string, report: ImportReport, has
       const where = { allocationId_dayOfWeek_startTime: { allocationId: existing.id, dayOfWeek: r.day, startTime: r.start } };
       const had = await tx.timetableEntry.findUnique({ where });
       await tx.timetableEntry.upsert({ where, update: { endTime: r.end, room: r.room }, create: { allocationId: existing.id, dayOfWeek: r.day, startTime: r.start, endTime: r.end, room: r.room } });
+      return !had;
+    },
+    // Topics are matched by unit + title, so re-importing keeps the links to class sessions.
+    // shortcut: rows removed from the CSV are not deleted; add syllabus versioning when a revised syllabus must replace one in use.
+    async syllabus(r: Rows['syllabus']) {
+      const sub = await subject(r.subject);
+      const syl = await tx.syllabus.upsert({ where: { subjectId: sub.id }, update: {}, create: { institutionId: inst, subjectId: sub.id } });
+      const unit = await tx.syllabusUnit.upsert({
+        where: { syllabusId_number: { syllabusId: syl.id, number: r.unit } },
+        update: { title: r.unit_title },
+        create: { syllabusId: syl.id, number: r.unit, title: r.unit_title },
+      });
+      const position = (topicPosition.get(unit.id) ?? 0) + 1;
+      topicPosition.set(unit.id, position);
+      const where = { unitId_title: { unitId: unit.id, title: r.topic } };
+      const had = await tx.syllabusTopic.findUnique({ where });
+      await tx.syllabusTopic.upsert({ where, update: { position, hours: r.hours }, create: { unitId: unit.id, title: r.topic, position, hours: r.hours } });
       return !had;
     },
     async holidays(r: Rows['holidays']) {
