@@ -1,0 +1,140 @@
+// Phase 1 schema: tenancy root, identity (Better Auth) and faculty context.
+// Academic structure, students, timetable etc. arrive in Phase 2 (docs/product/DATABASE_MODEL.md).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  FACULTY
+  OPERATOR // provisioning tools only; no faculty-app access
+}
+
+model Institution {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  code      String   @unique
+  timezone  String   @default("Asia/Kolkata")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  departments Department[]
+  users       User[]
+
+  @@map("institutions")
+}
+
+model Department {
+  id            String   @id @default(uuid()) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  name          String
+  code          String
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  institution Institution      @relation(fields: [institutionId], references: [id])
+  faculty     FacultyProfile[]
+
+  @@unique([institutionId, code])
+  @@map("departments")
+}
+
+// ---- Better Auth core tables (field names must match Better Auth's schema) ----
+
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String
+  email         String   @unique
+  emailVerified Boolean  @default(false) @map("email_verified")
+  image         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  // Better Auth additionalFields (input: false — set only by provisioning)
+  institutionId String   @map("institution_id") @db.Uuid
+  role          UserRole @default(FACULTY)
+
+  institution    Institution     @relation(fields: [institutionId], references: [id])
+  sessions       Session[]
+  accounts       Account[]
+  facultyProfile FacultyProfile?
+
+  @@index([institutionId])
+  @@map("users")
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  expiresAt DateTime @map("expires_at")
+  token     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+  userId    String   @map("user_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Account {
+  id                    String    @id @default(uuid()) @db.Uuid
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  userId                String    @map("user_id") @db.Uuid
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(uuid()) @db.Uuid
+  identifier String
+  value      String
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+// ---- Faculty ----
+
+model FacultyProfile {
+  id                String    @id @default(uuid()) @db.Uuid
+  institutionId     String    @map("institution_id") @db.Uuid
+  userId            String    @unique @map("user_id") @db.Uuid
+  departmentId      String?   @map("department_id") @db.Uuid
+  employeeCode      String?   @map("employee_code")
+  designation       String?
+  phone             String?
+  profileVerifiedAt DateTime? @map("profile_verified_at") // set on first-login verification (PRD §6.7)
+  active            Boolean   @default(true)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id])
+
+  @@unique([institutionId, employeeCode])
+  @@index([institutionId])
+  @@map("faculty_profiles")
+}

@@ -1,0 +1,31 @@
+import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
+import { AllowAnonymous, AuthModule } from '@thallesp/nestjs-better-auth';
+import { auth } from './auth/auth.js';
+import { FacultyModule } from './faculty/faculty.module.js';
+import { prisma } from './prisma/client.js';
+
+@Controller()
+@AllowAnonymous()
+export class HealthController {
+  @Get('health')
+  health() {
+    return { status: 'ok' };
+  }
+
+  @Get('ready')
+  async ready() {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+    } catch {
+      throw new ServiceUnavailableException('Database is not reachable.');
+    }
+    return { status: 'ready', checks: { database: 'ok' } };
+  }
+}
+
+// AuthModule registers its guard globally: every route requires a session unless marked @AllowAnonymous().
+@Module({
+  imports: [AuthModule.forRoot({ auth }), FacultyModule],
+  controllers: [HealthController],
+})
+export class AppModule {}
