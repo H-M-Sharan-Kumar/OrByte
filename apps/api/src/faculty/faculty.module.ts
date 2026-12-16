@@ -66,5 +66,5 @@ export class FacultyController {
   }
 }
 
-@Module({ controllers: [FacultyController], providers: [FacultyService] })
+@Module({ controllers: [FacultyController], providers: [FacultyService], exports: [FacultyService] })
 export class FacultyModule {}

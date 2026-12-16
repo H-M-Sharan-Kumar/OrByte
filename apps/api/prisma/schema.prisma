@@ -1,5 +1,4 @@
-// Phase 1 schema: tenancy root, identity (Better Auth) and faculty context.
-// Academic structure, students, timetable etc. arrive in Phase 2 (docs/product/DATABASE_MODEL.md).
+// Tenancy root, identity (Better Auth), faculty and academic structure (docs/product/DATABASE_MODEL.md).
 
 generator client {
   provider = "prisma-client"
@@ -25,6 +24,10 @@ model Institution {
 
   departments Department[]
   users       User[]
+  terms       AcademicTerm[]
+  students    Student[]
+  subjects    Subject[]
+  holidays    Holiday[]
 
   @@map("institutions")
 }
@@ -39,6 +42,8 @@ model Department {
 
   institution Institution      @relation(fields: [institutionId], references: [id])
   faculty     FacultyProfile[]
+  sections    Section[]
+  subjects    Subject[]
 
   @@unique([institutionId, code])
   @@map("departments")
@@ -132,9 +137,239 @@ model FacultyProfile {
   updatedAt         DateTime  @updatedAt @map("updated_at")
 
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  department Department? @relation(fields: [departmentId], references: [id])
+  department  Department?        @relation(fields: [departmentId], references: [id])
+  allocations SubjectAllocation[]
 
   @@unique([institutionId, employeeCode])
   @@index([institutionId])
   @@map("faculty_profiles")
+}
+
+// ---- Academic structure (Phase 2) ----
+
+/// One semester-long teaching period, e.g. "2026-27 Odd". Every academic record keeps its term (DATABASE_MODEL §1).
+model AcademicTerm {
+  id            String   @id @default(uuid()) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  academicYear  String   @map("academic_year") // "2026-27"
+  name          String // "2026-27 Odd"
+  startDate     DateTime @map("start_date") @db.Date
+  endDate       DateTime @map("end_date") @db.Date
+  isCurrent     Boolean  @default(false) @map("is_current")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  institution    Institution         @relation(fields: [institutionId], references: [id])
+  sections       Section[]
+  enrollments    StudentEnrollment[]
+  teachingGroups TeachingGroup[]
+  allocations    SubjectAllocation[]
+
+  @@unique([institutionId, name])
+  @@map("academic_terms")
+}
+
+model Section {
+  id             String   @id @default(uuid()) @db.Uuid
+  institutionId  String   @map("institution_id") @db.Uuid
+  termId         String   @map("term_id") @db.Uuid
+  departmentId   String   @map("department_id") @db.Uuid
+  semesterNumber Int      @map("semester_number")
+  name           String // "A"
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  term           AcademicTerm        @relation(fields: [termId], references: [id])
+  department     Department          @relation(fields: [departmentId], references: [id])
+  enrollments    StudentEnrollment[]
+  teachingGroups TeachingGroup[]
+
+  @@unique([termId, departmentId, semesterNumber, name])
+  @@index([institutionId])
+  @@map("sections")
+}
+
+enum TeachingGroupKind {
+  SECTION // roster = active enrollments of the section
+  BATCH // lab/practical subgroup of one section; roster = explicit members
+  ELECTIVE // cross-section group; roster = explicit members
+}
+
+/// The roster a subject allocation teaches (decision D4). Attendance suffix matching runs only inside this roster.
+model TeachingGroup {
+  id            String            @id @default(uuid()) @db.Uuid
+  institutionId String            @map("institution_id") @db.Uuid
+  termId        String            @map("term_id") @db.Uuid
+  kind          TeachingGroupKind
+  sectionId     String?           @map("section_id") @db.Uuid // SECTION and BATCH only
+  name          String // "AIML 3A", "AIML 3A - B1", "Open Elective: IoT"
+  createdAt     DateTime          @default(now()) @map("created_at")
+
+  term        AcademicTerm          @relation(fields: [termId], references: [id])
+  section     Section?              @relation(fields: [sectionId], references: [id])
+  members     TeachingGroupMember[]
+  allocations SubjectAllocation[]
+
+  @@unique([termId, name])
+  @@index([institutionId])
+  @@map("teaching_groups")
+}
+
+model TeachingGroupMember {
+  groupId   String @map("group_id") @db.Uuid
+  studentId String @map("student_id") @db.Uuid
+
+  group   TeachingGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  student Student       @relation(fields: [studentId], references: [id])
+
+  @@id([groupId, studentId])
+  @@index([studentId])
+  @@map("teaching_group_members")
+}
+
+model Student {
+  id            String   @id @default(uuid()) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  usn           String // complete normalized USN, e.g. 3BR25AI006 (canonical)
+  usnSuffix     String   @map("usn_suffix") // last 3 chars; lookup convenience only, never unique
+  name          String
+  email         String?
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  institution  Institution           @relation(fields: [institutionId], references: [id])
+  enrollments  StudentEnrollment[]
+  groupMembers TeachingGroupMember[]
+
+  @@unique([institutionId, usn])
+  @@index([institutionId, usnSuffix])
+  @@map("students")
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  WITHDRAWN
+}
+
+model StudentEnrollment {
+  id        String           @id @default(uuid()) @db.Uuid
+  studentId String           @map("student_id") @db.Uuid
+  termId    String           @map("term_id") @db.Uuid
+  sectionId String           @map("section_id") @db.Uuid
+  status    EnrollmentStatus @default(ACTIVE)
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  student Student      @relation(fields: [studentId], references: [id])
+  term    AcademicTerm @relation(fields: [termId], references: [id])
+  section Section      @relation(fields: [sectionId], references: [id])
+
+  @@unique([studentId, termId])
+  @@index([sectionId])
+  @@map("student_enrollments")
+}
+
+enum SubjectKind {
+  THEORY
+  LAB
+}
+
+model Subject {
+  id            String      @id @default(uuid()) @db.Uuid
+  institutionId String      @map("institution_id") @db.Uuid
+  departmentId  String      @map("department_id") @db.Uuid
+  code          String // "BCS301"
+  name          String
+  kind          SubjectKind @default(THEORY)
+  credits       Int?
+  createdAt     DateTime    @default(now()) @map("created_at")
+
+  institution Institution         @relation(fields: [institutionId], references: [id])
+  department  Department          @relation(fields: [departmentId], references: [id])
+  allocations SubjectAllocation[]
+
+  @@unique([institutionId, code])
+  @@map("subjects")
+}
+
+/// Faculty X teaches subject Y to teaching group Z in term T. The only faculty-assignment table (C-fix: allocations).
+model SubjectAllocation {
+  id               String   @id @default(uuid()) @db.Uuid
+  institutionId    String   @map("institution_id") @db.Uuid
+  termId           String   @map("term_id") @db.Uuid
+  subjectId        String   @map("subject_id") @db.Uuid
+  facultyProfileId String   @map("faculty_profile_id") @db.Uuid
+  teachingGroupId  String   @map("teaching_group_id") @db.Uuid
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  term          AcademicTerm     @relation(fields: [termId], references: [id])
+  subject       Subject          @relation(fields: [subjectId], references: [id])
+  faculty       FacultyProfile   @relation(fields: [facultyProfileId], references: [id])
+  teachingGroup TeachingGroup    @relation(fields: [teachingGroupId], references: [id])
+  timetable     TimetableEntry[]
+  classSessions ClassSession[]
+
+  @@unique([subjectId, facultyProfileId, teachingGroupId])
+  @@index([institutionId, facultyProfileId])
+  @@map("subject_allocations")
+}
+
+/// Weekly recurring slot. Expected class sessions are computed from these minus holidays; rows are created lazily.
+model TimetableEntry {
+  id           String   @id @default(uuid()) @db.Uuid
+  allocationId String   @map("allocation_id") @db.Uuid
+  dayOfWeek    Int      @map("day_of_week") // ISO: 1 = Monday ... 7 = Sunday
+  startTime    String   @map("start_time") // "09:00", institution local time
+  endTime      String   @map("end_time")
+  room         String?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  allocation SubjectAllocation @relation(fields: [allocationId], references: [id], onDelete: Cascade)
+  sessions   ClassSession[]
+
+  @@unique([allocationId, dayOfWeek, startTime])
+  @@map("timetable_entries")
+}
+
+model Holiday {
+  id            String   @id @default(uuid()) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  date          DateTime @db.Date
+  name          String
+
+  institution Institution @relation(fields: [institutionId], references: [id])
+
+  @@unique([institutionId, date])
+  @@map("holidays")
+}
+
+enum ClassSessionKind {
+  SCHEDULED // from a timetable entry
+  EXTRA // created by the faculty
+}
+
+enum ClassSessionStatus {
+  SCHEDULED
+  CANCELLED
+}
+
+model ClassSession {
+  id               String             @id @default(uuid()) @db.Uuid
+  institutionId    String             @map("institution_id") @db.Uuid
+  allocationId     String             @map("allocation_id") @db.Uuid
+  timetableEntryId String?            @map("timetable_entry_id") @db.Uuid
+  date             DateTime           @db.Date
+  startTime        String             @map("start_time")
+  endTime          String             @map("end_time")
+  kind             ClassSessionKind
+  status           ClassSessionStatus @default(SCHEDULED)
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+
+  allocation     SubjectAllocation @relation(fields: [allocationId], references: [id])
+  timetableEntry TimetableEntry?   @relation(fields: [timetableEntryId], references: [id])
+
+  @@unique([allocationId, date, startTime])
+  @@index([institutionId, date])
+  @@map("class_sessions")
 }

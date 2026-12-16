@@ -176,3 +176,22 @@ Audit at least:
 - Sensitive file access where required.
 
 Audit records should capture actor, institution, action, target, timestamp, reason where required, and safe before/after values. Avoid storing secrets or unnecessary sensitive payloads.
+
+## 9. Implemented schema (updated 2026-12-16)
+
+The authoritative schema is `apps/api/prisma/schema.prisma`. It differs from §2 as decided in PHASE_0_REVIEW.md:
+
+- **Terms:** `academic_years` and `semesters` are merged into `academic_terms`, e.g. "2026-27 Odd", with dates and `is_current`. A section carries its `semester_number`.
+- **Teaching groups (D4):** `teaching_groups` has three kinds:
+  - `SECTION`: the roster is the section's active enrollments.
+  - `BATCH`: a lab subgroup of one section; the roster is its explicit members.
+  - `ELECTIVE`: crosses sections; the roster is its explicit members.
+
+  Members are stored in `teaching_group_members`. Attendance suffix matching runs only inside the session's teaching-group roster.
+- **Allocations:** `subject_allocations` (subject, faculty, teaching group, term) is the only faculty-assignment table. `faculty_subject_assignments` and `faculty_section_assignments` are dropped.
+- **Timetable and sessions:**
+  - `timetable_entries` are weekly slots.
+  - Expected sessions are computed from them, minus `holidays`, inside the term dates.
+  - `class_sessions` rows are created lazily, idempotent on (allocation, date, start time), when the faculty opens one. They are `SCHEDULED` (from a slot) or `EXTRA`.
+- **Students:** `students.usn` is the canonical identifier, unique per institution. `usn_suffix` (the last 3 characters) is indexed but never unique.
+- **Not built yet:** `academic_calendars` (term dates and holidays cover it for now), `classrooms` (the room is free text on the timetable entry) and `timetable_changes`.

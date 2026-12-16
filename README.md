@@ -5,12 +5,18 @@ The product specification lives in [docs/product](docs/product/README.md). Start
 
 ## Status
 
-Phase 1 (foundation) of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) is done:
+Phases 1 and 2 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done.
+
+**Phase 1, foundation:**
 - NestJS 12 API with Prisma 7 on PostgreSQL 17
 - Better Auth email/password sign-in, with no public sign-up
-- the faculty profile endpoints
-- health checks
-- unit and end-to-end tests, and CI
+- health checks, tests and CI
+
+**Phase 2, academic context:**
+- terms, sections, batches and elective groups, students and enrollments, subjects, allocations, timetable, holidays
+- lazily created class sessions
+- an operator CSV import with a dry run
+- faculty APIs: academic context, timetable, class sessions, roster, calendar, students; each faculty sees only their own groups
 
 The web app is waiting on the design direction (FRONTEND_SPEC; decision D15).
 
@@ -29,7 +35,7 @@ Database, either way:
 
 ```powershell
 pnpm --filter @orbyte/api exec prisma migrate deploy
-pnpm db:seed      # demo institution + faculty@demo.orbyte.local (password: SEED_FACULTY_PASSWORD)
+pnpm db:seed      # demo institution, faculty@demo.orbyte.local (password: SEED_FACULTY_PASSWORD) and synthetic academic data
 pnpm dev          # API on http://localhost:3000/api/v1
 ```
 
@@ -40,6 +46,17 @@ curl http://localhost:3000/api/v1/health
 ```
 
 Sign in with `POST /api/v1/auth/sign-in/email`, then call `GET /api/v1/faculty/me` with the returned cookie.
+
+## Importing institution data
+
+Operators load academic data from CSV files, one per entity. See [apps/api/prisma/demo-data](apps/api/prisma/demo-data) for the format.
+
+```powershell
+pnpm --filter @orbyte/api import:academic <folder> --institution <CODE>            # dry run: report only
+pnpm --filter @orbyte/api import:academic <folder> --institution <CODE> --commit   # apply
+```
+
+The whole import runs in one transaction: if any row has an error, nothing is saved and the report lists the file and row. New faculty get a set-password email after the import commits.
 
 ## Checks
 
