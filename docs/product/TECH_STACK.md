@@ -189,3 +189,20 @@ Claude Code must check current package compatibility and official documentation 
 - n8n deployment, webhook security and licensing/hosting requirements.
 
 Do not silently replace a chosen technology. If a blocker is found, explain the evidence and ask the owner before changing the stack.
+
+## 10. Phase 1 implementation notes (2026-12-16)
+
+These are the versions verified and adopted in Phase 1, and where the build differs from the sections above. Each change keeps the chosen technology and only adjusts tooling around it.
+
+| Area | Adopted | Why |
+|---|---|---|
+| Backend | NestJS 12.7 (ESM-only) | current stable |
+| ORM | Prisma 7.10 with `@prisma/adapter-pg`; config in `prisma.config.ts` | Prisma 8 is still a release candidate |
+| Auth | Better Auth 1.7 mounted in NestJS through `@thallesp/nestjs-better-auth` 2.8 | D13; global session guard, `@AllowAnonymous()` for public routes |
+| Validation | Zod 4 with a small in-house `ZodPipe` | D9; `nestjs-zod` does not support Nest 12 yet |
+| Tests | **Vitest + unplugin-swc + Supertest instead of Jest** | Nest 12 is ESM-only; this follows the official NestJS SWC/Vitest recipe |
+| TypeScript | 6.x | the peer range of `nestjs-better-auth` (^5.9 or ^6) |
+| Local DB without Docker | `embedded-postgres` 17 (`pnpm db:dev`), dev/test only | Docker Desktop's engine would not start on the development PC |
+| Dev email | `SMTP_HOST=console` prints mail to the API log; refused in production | no Mailpit without Docker |
+| Monorepo | pnpm workspaces only; no Turborepo yet | one app so far; add it when `apps/web` and the worker exist |
+| Lint | not set up yet | add ESLint with `apps/web` |
