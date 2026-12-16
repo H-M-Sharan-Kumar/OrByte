@@ -8,6 +8,8 @@ try {
 }
 
 const csv = z.string().transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean));
+// An empty line in .env (KEY=) means not set.
+const optional = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === '' ? undefined : v), schema.optional());
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -22,7 +24,11 @@ export const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().min(1),
-});
+  // n8n (WORKFLOWS_N8N.md). Without the webhook URL the outbox relay stays off; without the token the internal API answers 404.
+  N8N_EVENTS_WEBHOOK_URL: optional(z.string().url()),
+  N8N_SIGNING_SECRET: optional(z.string().min(32, 'N8N_SIGNING_SECRET must be at least 32 characters')),
+  N8N_SERVICE_TOKEN: optional(z.string().min(32, 'N8N_SERVICE_TOKEN must be at least 32 characters')),
+}).refine((e) => !e.N8N_EVENTS_WEBHOOK_URL || e.N8N_SIGNING_SECRET, { message: 'N8N_SIGNING_SECRET is required when N8N_EVENTS_WEBHOOK_URL is set', path: ['N8N_SIGNING_SECRET'] });
 
 export type Env = z.infer<typeof envSchema>;
 

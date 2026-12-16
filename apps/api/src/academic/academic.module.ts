@@ -96,7 +96,11 @@ export class AcademicService {
   }
 
   async timetable(session: AuthSession, range: { from: string; to: string }) {
-    const c = await this.ctx(session);
+    return this.timetableFor(await this.ctx(session), range);
+  }
+
+  /** Expected plus stored sessions for one faculty member; also used by the reminder service, which has no user session. */
+  async timetableFor(c: Ctx, range: { from: string; to: string }) {
     const term = await this.currentTerm(c.institutionId);
     const allocations = await this.myAllocations(c, term.id);
     const byId = new Map(allocations.map((a) => [a.id, a]));
