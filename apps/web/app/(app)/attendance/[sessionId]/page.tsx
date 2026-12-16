@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Button } from '@/components/ui';
 import { ApiError, api, post } from '@/lib/api';
 import { useMe } from '@/components/app-shell';
+import { TopicsTaught } from '@/components/topics-taught';
 import { dateTimeIn, longDate } from '@/lib/dates';
 
 type Status = 'PRESENT' | 'ABSENT';
@@ -116,6 +117,7 @@ export default function SessionAttendancePage() {
           ) : (
             <TakeAttendance sessionId={session.id} onSubmitted={setAttendance} />
           )}
+          {session.status !== 'CANCELLED' && <TopicsTaught sessionId={session.id} />}
         </>
       )}
     </div>

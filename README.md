@@ -5,7 +5,7 @@ The product specification lives in [docs/product](docs/product/README.md). Start
 
 ## Status
 
-Phases 1 to 3 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done.
+Phases 1 to 5 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done, plus the n8n integration (Phase 7, except the WhatsApp inbound endpoint).
 
 **Phase 1, foundation:**
 - NestJS 12 API with Prisma 7 on PostgreSQL 17
@@ -25,6 +25,16 @@ Phases 1 to 3 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) 
 - the register, absentees, low-attendance analytics and an Excel export
 - an audit log and outbox events
 
+**Phase 4, marks:** assessments, drafts with optimistic revisions, paste import, submit, corrections with history, analytics.
+
+**Phase 5, syllabus and reports:**
+- the approved syllabus per subject, loaded by the operator import (`syllabus.csv`; AI extraction waits for decision D10)
+- topics taught per class session (completed or partly done), audited
+- a teaching plan computed from the timetable: planned date per topic, a forecast for unfinished topics, hours behind, an at-risk flag and a plain explanation; progress is weighted by hours
+- a reports catalog with Excel exports: attendance register, assessment marks, syllabus progress (generated on request; no job queue yet)
+
+**Automation:** a signed outbox relay to n8n and an internal API for it. The n8n side is described in [automation/README.md](automation/README.md).
+
 **Web app** (`apps/web`, Next.js), styled per [FRONTEND_DECISIONS.md](docs/product/FRONTEND_DECISIONS.md):
 - sign in, forgot password and reset password
 - the app shell (sidebar, or a top bar with a menu on small screens)
@@ -34,6 +44,8 @@ Phases 1 to 3 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) 
 - timetable: a week at a time, with holidays and attendance buttons
 - students: search by USN or name; each student's section, batches and attendance in your classes
 - marks: create an assessment (type, maximum, optional pass mark, decimals), enter or paste marks, save drafts, submit, then correct one student at a time with a reason; average, median and below-pass from the server
+- syllabus: progress per class against the plan, and each class's teaching plan topic by topic; record topics taught on a class's attendance page
+- reports: pick a class or assessment and download Excel
 
 
 
@@ -66,7 +78,7 @@ Sign in with `POST /api/v1/auth/sign-in/email`, then call `GET /api/v1/faculty/m
 
 ## Importing institution data
 
-Operators load academic data from CSV files, one per entity. See [apps/api/prisma/demo-data](apps/api/prisma/demo-data) for the format.
+Operators load academic data from CSV files, one per entity (including `syllabus.csv`: subject, unit, unit_title, topic, hours; re-imports keep topics matched by unit and title). See [apps/api/prisma/demo-data](apps/api/prisma/demo-data) for the format.
 
 ```powershell
 pnpm --filter @orbyte/api import:academic <folder> --institution <CODE>            # dry run: report only
