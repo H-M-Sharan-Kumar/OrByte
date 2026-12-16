@@ -11,6 +11,7 @@ This pack defines the product, application flows, API contracts, technology choi
 - `WORKFLOWS_N8N.md` — application workflows and bounded n8n automations.
 - `IMPLEMENTATION_PLAN.md` — staged development plan, quality gates and Claude Code operating instructions.
 - `PHASE_0_REVIEW.md` — cross-document contradictions, gaps, risks, proposed architecture, revised n8n inventory and decisions awaiting owner approval.
+- `FRONTEND_DECISIONS.md` — visual identity: colour tokens, typography, layout and the owner's design decisions (from the Straightforward brand guide).
 
 ## Important interpretation
 The request's phrase “text tag” is interpreted as **tech stack**. If a different artifact was intended, it can be added separately.
