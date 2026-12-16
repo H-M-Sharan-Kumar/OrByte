@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Get, Injectable, Module, NotFoundException,
+  BadRequestException, Body, ConflictException, Controller, Get, Injectable, Module, NotFoundException,
   Param, ParseUUIDPipe, Patch, Post, Query,
 } from '@nestjs/common';
 import { Session } from '@thallesp/nestjs-better-auth';
@@ -23,7 +23,7 @@ const createSessionSchema = z.object({ allocationId: z.string().uuid(), date: ym
 const statusSchema = z.object({ status: z.enum(['SCHEDULED', 'CANCELLED']) }).strict();
 const studentQuerySchema = z.object({ q: z.string().trim().max(60).optional() });
 
-type Ctx = { facultyId: string; institutionId: string; timezone: string };
+export type Ctx = { facultyId: string; institutionId: string; timezone: string };
 type GroupRef = { id: string; kind: 'SECTION' | 'BATCH' | 'ELECTIVE'; sectionId: string | null };
 
 /** Students actively enrolled in the term who belong to any of the given teaching groups (decision D4). */
@@ -51,7 +51,7 @@ const allocationInclude = {
 export class AcademicService {
   constructor(private readonly faculty: FacultyService) {}
 
-  private async ctx(session: AuthSession): Promise<Ctx> {
+  async ctx(session: AuthSession): Promise<Ctx> {
     const p = await this.faculty.me(session);
     return { facultyId: p.id, institutionId: p.user.institution.id, timezone: p.user.institution.timezone };
   }
@@ -71,7 +71,7 @@ export class AcademicService {
   }
 
   /** A class session of the caller's own allocation, or 404 (never reveal other faculty's sessions). */
-  private async mySession(c: Ctx, id: string) {
+  async mySession(c: Ctx, id: string) {
     const s = await prisma.classSession.findFirst({
       where: { id, institutionId: c.institutionId, allocation: { facultyProfileId: c.facultyId } },
       include: { allocation: { include: allocationInclude } },
@@ -176,19 +176,25 @@ export class AcademicService {
   async setStatus(session: AuthSession, id: string, status: 'SCHEDULED' | 'CANCELLED') {
     const c = await this.ctx(session);
     await this.mySession(c, id);
-    // shortcut: no attendance exists yet (Phase 3); once it does, refuse cancelling a session with submitted attendance.
+    if (status === 'CANCELLED' && (await prisma.attendanceRecord.count({ where: { classSessionId: id } })))
+      throw new ConflictException('Attendance was already submitted for this session, so it cannot be cancelled.');
     await prisma.classSession.update({ where: { id }, data: { status } });
     return this.getSession(session, id);
+  }
+
+  /** Current roster of a session's teaching group, ordered by USN. */
+  rosterOf(c: Ctx, s: { allocation: { termId: string; teachingGroup: GroupRef } }) {
+    return prisma.student.findMany({
+      where: rosterWhere(c.institutionId, s.allocation.termId, [s.allocation.teachingGroup]),
+      select: { id: true, usn: true, name: true },
+      orderBy: { usn: 'asc' },
+    });
   }
 
   async roster(session: AuthSession, id: string) {
     const c = await this.ctx(session);
     const s = await this.mySession(c, id);
-    const students = await prisma.student.findMany({
-      where: rosterWhere(c.institutionId, s.allocation.termId, [s.allocation.teachingGroup]),
-      select: { id: true, usn: true, name: true },
-      orderBy: { usn: 'asc' },
-    });
+    const students = await this.rosterOf(c, s);
     return { sessionId: s.id, group: { name: s.allocation.teachingGroup.name, kind: s.allocation.teachingGroup.kind }, count: students.length, students };
   }
 
@@ -292,5 +298,5 @@ export class AcademicController {
   }
 }
 
-@Module({ imports: [FacultyModule], controllers: [AcademicController], providers: [AcademicService] })
+@Module({ imports: [FacultyModule], controllers: [AcademicController], providers: [AcademicService], exports: [AcademicService] })
 export class AcademicModule {}

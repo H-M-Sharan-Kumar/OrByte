@@ -19,6 +19,8 @@ model Institution {
   name      String
   code      String   @unique
   timezone  String   @default("Asia/Kolkata")
+  /// D2: days after confirmation during which faculty may self-correct attendance (reason required).
+  attendanceCorrectionDays Int @default(7) @map("attendance_correction_days")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -139,6 +141,7 @@ model FacultyProfile {
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   department  Department?        @relation(fields: [departmentId], references: [id])
   allocations SubjectAllocation[]
+  attendanceSubmissions AttendanceSubmission[]
 
   @@unique([institutionId, employeeCode])
   @@index([institutionId])
@@ -240,6 +243,7 @@ model Student {
   institution  Institution           @relation(fields: [institutionId], references: [id])
   enrollments  StudentEnrollment[]
   groupMembers TeachingGroupMember[]
+  attendance   AttendanceRecord[]
 
   @@unique([institutionId, usn])
   @@index([institutionId, usnSuffix])
@@ -366,10 +370,129 @@ model ClassSession {
   createdAt        DateTime           @default(now()) @map("created_at")
   updatedAt        DateTime           @updatedAt @map("updated_at")
 
-  allocation     SubjectAllocation @relation(fields: [allocationId], references: [id])
-  timetableEntry TimetableEntry?   @relation(fields: [timetableEntryId], references: [id])
+  allocation     SubjectAllocation      @relation(fields: [allocationId], references: [id])
+  timetableEntry TimetableEntry?        @relation(fields: [timetableEntryId], references: [id])
+  submissions    AttendanceSubmission[]
+  records        AttendanceRecord[]
 
   @@unique([allocationId, date, startTime])
   @@index([institutionId, date])
   @@map("class_sessions")
+}
+
+// ---- Attendance (Phase 3) ----
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+enum AttendanceInputMode {
+  ABSENT_LIST // listed students absent, rest of roster present
+  PRESENT_LIST // listed students present, rest of roster absent
+  MANUAL // explicit status per student (grid edits)
+}
+
+enum SubmissionStatus {
+  PREVIEWED
+  SUBMITTED
+  SUPERSEDED // replaced by a newer preview revision
+}
+
+/// Each preview is a revision; confirm commits exactly one previewed revision (C1, C2).
+model AttendanceSubmission {
+  id               String              @id @default(uuid()) @db.Uuid
+  institutionId    String              @map("institution_id") @db.Uuid
+  classSessionId   String              @map("class_session_id") @db.Uuid
+  facultyProfileId String              @map("faculty_profile_id") @db.Uuid
+  revision         Int
+  inputMode        AttendanceInputMode @map("input_mode")
+  sourceText       String?             @map("source_text")
+  status           SubmissionStatus    @default(PREVIEWED)
+  /// Snapshot validated at preview time: [{ studentId, status }] for the whole roster.
+  statuses         Json
+  idempotencyKey   String?             @unique @map("idempotency_key")
+  expiresAt        DateTime            @map("expires_at")
+  confirmedAt      DateTime?           @map("confirmed_at")
+  /// Faculty may self-correct until this instant (D2); afterwards only an operator can reopen it.
+  correctableUntil DateTime?           @map("correctable_until")
+  createdAt        DateTime            @default(now()) @map("created_at")
+
+  classSession ClassSession       @relation(fields: [classSessionId], references: [id])
+  faculty      FacultyProfile     @relation(fields: [facultyProfileId], references: [id])
+  records      AttendanceRecord[]
+
+  @@unique([classSessionId, revision])
+  @@map("attendance_submissions")
+}
+
+model AttendanceRecord {
+  id                 String           @id @default(uuid()) @db.Uuid
+  institutionId      String           @map("institution_id") @db.Uuid
+  classSessionId     String           @map("class_session_id") @db.Uuid
+  studentId          String           @map("student_id") @db.Uuid
+  submissionId       String           @map("submission_id") @db.Uuid
+  status             AttendanceStatus
+  version            Int              @default(1)
+  updatedByFacultyId String           @map("updated_by_faculty_id") @db.Uuid
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+
+  classSession ClassSession              @relation(fields: [classSessionId], references: [id])
+  student      Student                   @relation(fields: [studentId], references: [id])
+  submission   AttendanceSubmission      @relation(fields: [submissionId], references: [id])
+  versions     AttendanceRecordVersion[]
+
+  /// One record per student per session: a second confirm cannot duplicate attendance.
+  @@unique([classSessionId, studentId])
+  @@index([studentId])
+  @@map("attendance_records")
+}
+
+/// Exact prior values of a corrected record (C13): who changed what, when and why.
+model AttendanceRecordVersion {
+  id                 String           @id @default(uuid()) @db.Uuid
+  recordId           String           @map("record_id") @db.Uuid
+  version            Int // the version being replaced
+  previousStatus     AttendanceStatus @map("previous_status")
+  newStatus          AttendanceStatus @map("new_status")
+  reason             String
+  changedByFacultyId String           @map("changed_by_faculty_id") @db.Uuid
+  changedAt          DateTime         @default(now()) @map("changed_at")
+
+  record AttendanceRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+
+  @@unique([recordId, version])
+  @@map("attendance_record_versions")
+}
+
+// ---- Audit and outbox ----
+
+/// Append-only trail of who changed academic records. Written in the same transaction as the change.
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  institutionId String   @map("institution_id") @db.Uuid
+  actorUserId   String?  @map("actor_user_id") @db.Uuid
+  action        String // "attendance.submitted"
+  entityType    String   @map("entity_type")
+  entityId      String   @map("entity_id") @db.Uuid
+  data          Json?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([institutionId, entityType, entityId])
+  @@map("audit_logs")
+}
+
+/// Events for the Phase 7 relay (BullMQ / n8n). Written in the business transaction so none are lost (C10).
+model OutboxEvent {
+  id            String    @id @default(uuid()) @db.Uuid
+  institutionId String    @map("institution_id") @db.Uuid
+  type          String
+  payload       Json
+  createdAt     DateTime  @default(now()) @map("created_at")
+  dispatchedAt  DateTime? @map("dispatched_at")
+  attempts      Int       @default(0)
+
+  @@index([dispatchedAt, createdAt])
+  @@map("outbox_events")
 }

@@ -26,6 +26,7 @@
     "@thallesp/nestjs-better-auth": "^2.8.1",
     "better-auth": "^1.7.30",
     "csv-parse": "^7.0.3",
+    "exceljs": "^4.4.0",
     "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",

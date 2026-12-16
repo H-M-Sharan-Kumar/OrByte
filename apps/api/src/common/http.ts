@@ -1,6 +1,6 @@
 import {
   ArgumentsHost, BadRequestException, CallHandler, Catch, ExceptionFilter, ExecutionContext,
-  HttpException, HttpStatus, Injectable, Logger, NestInterceptor, PipeTransform,
+  HttpException, HttpStatus, Injectable, Logger, NestInterceptor, PipeTransform, StreamableFile,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
@@ -53,7 +53,8 @@ export class ErrorEnvelopeFilter implements ExceptionFilter {
 export class EnvelopeInterceptor implements NestInterceptor {
   intercept(ctx: ExecutionContext, next: CallHandler) {
     const id = reqId(ctx.switchToHttp().getRequest<Request>());
-    return next.handle().pipe(map((data) => ({ data, meta: { requestId: id } })));
+    // File downloads are streamed as-is, not wrapped.
+    return next.handle().pipe(map((data) => (data instanceof StreamableFile ? data : { data, meta: { requestId: id } })));
   }
 }
 
