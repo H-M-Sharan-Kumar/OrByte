@@ -25,7 +25,12 @@ Phases 1 to 3 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) 
 - the register, absentees, low-attendance analytics and an Excel export
 - an audit log and outbox events
 
-The web app is next. Its visual direction is set in [FRONTEND_DECISIONS.md](docs/product/FRONTEND_DECISIONS.md).
+**Web app** (`apps/web`, Next.js), styled per [FRONTEND_DECISIONS.md](docs/product/FRONTEND_DECISIONS.md):
+- sign in, forgot password and reset password
+- the app shell (sidebar, or a top bar with a menu on small screens)
+- a dashboard with today's classes
+
+The other sections show a "coming soon" placeholder until their screens are built.
 
 ## Run locally
 
@@ -43,7 +48,7 @@ Database, either way:
 ```powershell
 pnpm --filter @orbyte/api exec prisma migrate deploy
 pnpm db:seed      # demo institution, faculty@demo.orbyte.local (password: SEED_FACULTY_PASSWORD) and synthetic academic data
-pnpm dev          # API on http://localhost:3000/api/v1
+pnpm dev          # API on http://localhost:3000/api/v1, web app on http://localhost:3001
 ```
 
 Try it:

@@ -9,3 +9,5 @@ allowBuilds:
   "@prisma/engines": true
   "@swc/core": true
   prisma: true
+minimumReleaseAgeExclude:
+  - next@16.5.2

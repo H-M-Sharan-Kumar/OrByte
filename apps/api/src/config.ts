@@ -1,5 +1,12 @@
 import { z } from 'zod';
 
+// Local dev: load .env from the working directory if present (never overrides real env); deployments set env directly.
+try {
+  process.loadEnvFile();
+} catch (e) {
+  if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+}
+
 const csv = z.string().transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean));
 
 export const envSchema = z.object({

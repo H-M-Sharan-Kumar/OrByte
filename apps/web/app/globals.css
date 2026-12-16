@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+
+/* Brand tokens: docs/product/FRONTEND_DECISIONS.md (sampled from the Straightforward brand guide). */
+@theme {
+  --color-ink: #000000;
+  --color-graphite: #575757;
+  --color-orange: #f45f00;
+  --color-orange-light: #fa9819;
+  --color-red: #f20909;
+  --color-navy: #1e3d59;
+  --color-steel: #48749e;
+  --color-mist: #b6c9cf;
+  --color-sky: #c6ebf7;
+  --color-ice: #deeefe;
+  --color-grey-400: #a3a3a3;
+  --color-grey-300: #b3b3b3;
+  --color-grey-200: #e6e6e6;
+  --color-grey-150: #e8ebef;
+  --color-grey-100: #f1f1f1;
+
+  --font-sans: var(--font-rethink), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-hedvig), ui-serif, Georgia, serif;
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-grey-100);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  /* FRONTEND_DECISIONS §2: steel focus ring, 2px with 2px offset, on every focusable element. */
+  :focus-visible {
+    outline: 2px solid var(--color-steel);
+    outline-offset: 2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
