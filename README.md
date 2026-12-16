@@ -5,7 +5,7 @@ The product specification lives in [docs/product](docs/product/README.md). Start
 
 ## Status
 
-Phases 1 and 2 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done.
+Phases 1 to 3 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done.
 
 **Phase 1, foundation:**
 - NestJS 12 API with Prisma 7 on PostgreSQL 17
@@ -18,7 +18,14 @@ Phases 1 and 2 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap)
 - an operator CSV import with a dry run
 - faculty APIs: academic context, timetable, class sessions, roster, calendar, students; each faculty sees only their own groups
 
-The web app is waiting on the design direction (FRONTEND_SPEC; decision D15).
+**Phase 3, attendance:**
+- short-USN entry (`ABSENT: 006, 012`) and full-USN entry, checked against the class roster
+- a saved preview, then an explicit, repeat-safe confirm
+- corrections with a reason inside a window (D2), keeping the full history
+- the register, absentees, low-attendance analytics and an Excel export
+- an audit log and outbox events
+
+The web app is next. Its visual direction is set in [FRONTEND_DECISIONS.md](docs/product/FRONTEND_DECISIONS.md).
 
 ## Run locally
 

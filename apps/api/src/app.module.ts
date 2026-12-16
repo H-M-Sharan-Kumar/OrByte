@@ -2,6 +2,7 @@ import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/co
 import { AllowAnonymous, AuthModule } from '@thallesp/nestjs-better-auth';
 import { auth } from './auth/auth.js';
 import { AcademicModule } from './academic/academic.module.js';
+import { AttendanceModule } from './attendance/attendance.module.js';
 import { FacultyModule } from './faculty/faculty.module.js';
 import { prisma } from './prisma/client.js';
 
@@ -26,7 +27,7 @@ export class HealthController {
 
 // AuthModule registers its guard globally: every route requires a session unless marked @AllowAnonymous().
 @Module({
-  imports: [AuthModule.forRoot({ auth }), FacultyModule, AcademicModule],
+  imports: [AuthModule.forRoot({ auth }), FacultyModule, AcademicModule, AttendanceModule],
   controllers: [HealthController],
 })
 export class AppModule {}
