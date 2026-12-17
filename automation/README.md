@@ -10,10 +10,11 @@ All automation lives in **one n8n workflow, "OrByte"** (`evZwN1p39tHFkHaO`, buil
 | 2 · Daily reminders | Schedule Mon–Sat 07:30 IST | WF-N8N-03 |
 | 3 · WhatsApp inbound relay | WhatsApp trigger | WF-N8N-04 |
 | 4 · Error alerts | Error Trigger (fires on any failure in this workflow) | WF-N8N-08 |
+| 5 · Uptime alerts | Schedule, every 5 minutes | (Phase 8 monitoring) |
 
 The earlier separate workflows (`vRCD8o7cLMIxRTWL`, `NV2384da4lHdLsB0`, `glTKEGxeU7hZDOHl`, `GZKq5my7x0Xbrqlr`) are archived. The legacy prototype "FacultyFlow - WhatsApp assistant" (`aYxM1nn1kN6Y403P`) is inactive and superseded. Archive it once OrByte is live.
 
-Trade-off of one workflow: publishing or deactivating affects all four sections together, Section 3 needs the WhatsApp Business credential and faculty phone numbers in the import (`faculty.csv` column `phone`); without them, disable the section 3 trigger node before publishing.
+Trade-off of one workflow: publishing or deactivating affects all five sections together. Section 3 needs the WhatsApp Business credential and faculty phone numbers in the import (`faculty.csv` column `phone`); without them, disable the section 3 trigger node before publishing.
 
 ## How the backend and n8n talk
 
@@ -28,7 +29,8 @@ Trade-off of one workflow: publishing or deactivating affects all four sections 
 2. n8n: create the Variable `ORBYTE_SIGNING_SECRET` (same value as `N8N_SIGNING_SECRET`). Create the credentials `OrByte backend service token` (Custom Auth, header `Authorization: Bearer <N8N_SERVICE_TOKEN>`), `OrByte SMTP` and, for section 3, `OrByte WhatsApp Business`.
 3. Fill the placeholders: API base URL and sender in "1 · Settings", "2 · Settings" and "3 · Normalize inbound message", plus the operator address in "4 · Email the operator".
 4. Deactivate FacultyFlow before enabling section 3 (they share the WhatsApp trigger). If WhatsApp is not set up yet, disable "3 · WhatsApp inbound".
-5. Publish "OrByte".
+5. Fill in "5 · Settings" (public URL) and the sender and operator address in "5 · Email the operator".
+6. Publish "OrByte".
 
 ## Section 1 · Event notifications
 - **Trigger:** Webhook `POST /webhook/orbyte-events`, responds through a node.
@@ -50,6 +52,19 @@ Trade-off of one workflow: publishing or deactivating affects all four sections 
 - **Action:** emails the operator the workflow, failed node, error message and execution link.
 
 ---
+
+## Section 5 · Uptime alerts
+
+| Field | Value |
+|---|---|
+| Purpose | Tell the operator when OrByte stops answering, and when it recovers. |
+| Trigger | Schedule, every 5 minutes (workflow timezone Asia/Kolkata). |
+| Nodes | 5 · Settings (public URL) → 5 · Check OrByte is ready (HTTP GET `/api/v1/ready`, no auth) → 5 · Status changed? (Code) → 5 · Email the operator. |
+| What it proves | The check goes through the public URL, so it covers the proxy, the web app, the API and the database (`/ready` runs `SELECT 1`). |
+| Conditions | A failure counts only after 3 tries 5 s apart (10 s timeout each). The Code node keeps the last state in workflow static data and passes an item only when it changes: one "OrByte is DOWN" email, then one "OrByte is back up" email with the outage start time. |
+| Retry | The email node tries 3 times; if it still fails, section 4 alerts. |
+| Limits | Static data persists only in active (published) runs, so a manual test run always starts from "up". The probe runs inside n8n: if n8n itself is down, nothing alerts. Add an external free check (any uptime service on the same URL) once a public address exists. |
+| Data | None: the response is `{status, checks}` only. |
 
 ## Section 3 · WhatsApp inbound relay
 

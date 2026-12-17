@@ -73,7 +73,7 @@ Compare the counts with production, then drop `orbyte_restore`. Write down the d
 
 ## 5. Monitoring
 
-- Uptime: poll `/api/v1/ready` through the public URL every minute, and alert after 2 failures.
+- Uptime: section 5 of the OrByte n8n workflow checks `/api/v1/ready` through the public URL every 5 minutes and emails the operator once when it fails 3 tries in a row, and once when it recovers (`automation/README.md`). Because that check runs in n8n, also point one external uptime service at the same URL, so an n8n outage does not hide an OrByte outage.
 - Every response carries `x-request-id`. Error responses log the same id, so a faculty member's error message can be found in the API log.
 - n8n failures email the operator (section 4 of the OrByte workflow).
 - The `ai_jobs` and `outbox_events` tables show stuck work: jobs or events that stay unfinished.
@@ -100,7 +100,7 @@ The rate limits are kept in memory per process. With more than one API instance,
 | PostgreSQL row-level security as a second layer (D12) | Done (needs the non-superuser `orbyte_app` login in production) |
 | Load test (target: a whole department taking attendance in the same 10 minutes) | **Not done** |
 | Restore drill on the real host | **Not done** (procedure in §4) |
-| Uptime alerting | **Not done** (procedure in §5) |
+| Uptime alerting | Built (n8n section 5); needs the public URL, SMTP credential and publishing. Add an external check too (§5). |
 | DPDP privacy review and retention policy (students may be under 18) | **Owner / legal** |
 | n8n licence check for multi-institution use | **Owner / legal** |
 | n8n moved from n8n Cloud to self-hosted in India (D14) | **Not done** |
