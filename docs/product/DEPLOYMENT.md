@@ -105,6 +105,7 @@ Results on the development PC (Windows, API in watch mode, embedded PostgreSQL 1
 | Run | Completed | Failed requests | Records saved | Wall time |
 |---|---|---|---|---|
 | 40 faculty × 60 students | 40/40 | 0 | 2,400/2,400 | 9.0 s |
+| 100 faculty × 60 students | 100/100 | 0 | 6,000/6,000 | 14.9 s (slowest step: sign-in p95 4.7 s, confirm p95 4.2 s) |
 
 | Step (40 at once) | p50 | p95 | max |
 |---|---|---|---|
