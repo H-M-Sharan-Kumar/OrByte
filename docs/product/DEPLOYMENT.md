@@ -26,7 +26,7 @@ Copy `.env.example` to `.env.production` on the server (never commit it) and set
 - `TRUSTED_PROXIES`: the address range of the proxies in front of the API (the `web` containers' network, the load balancer), so login rate limits see the real client IP.
 - `SMTP_*`, `MAIL_FROM`: a real mail provider.
 - Optional: `N8N_*` (automation), `GEMINI_API_KEY` (AI Studio).
-- `POSTGRES_PASSWORD` for `compose.prod.yml`.
+- `POSTGRES_PASSWORD` (the database superuser, used only by the postgres container itself) and `APP_DB_PASSWORD` (the `orbyte_app` login that migrations and the API use) for `compose.prod.yml`. Use URL-safe characters: the password goes into a connection URL.
 
 Generate secrets with: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
 
@@ -84,7 +84,11 @@ Compare the counts with production, then drop `orbyte_restore`. Write down the d
 - AI Studio: 40 AI requests an hour per faculty member.
 - API responses: `nosniff`, `DENY` framing, `no-referrer`, `no-store`; no `x-powered-by`.
 - Containers run as the unprivileged `node` user.
-- Tenant isolation: every query is scoped to the signed-in faculty member's institution and allocations. `test/tenancy.e2e-spec.ts` checks that 14 read routes and 6 write routes return 404 across institutions, even when the two institutions share subject codes and USNs.
+- Tenant isolation, two layers (D12):
+  1. Every query is scoped to the signed-in faculty member's institution and allocations. `test/tenancy.e2e-spec.ts` checks that 14 read routes and 6 write routes return 404 across institutions, even when the two institutions share subject codes and USNs.
+  2. PostgreSQL row-level security on the 18 tables that carry `institution_id`. Each request stamps its database connection with the faculty member's institution, so a query that forgot the institution filter still sees only that institution's rows, and writes into another institution are refused. Sign-in, the importer, the outbox relay and n8n's internal endpoints run unstamped and see all rows. `test/rls.e2e-spec.ts` covers the stamp and the policies; CI also reruns the whole e2e suite as a non-superuser so the policies are enforced on every route.
+  - **RLS never applies to a superuser.** `compose.prod.yml` therefore creates a plain owner role, `orbyte_app` (`deploy/postgres-init.sh`), and both migrations and the API connect as it. With a managed database, create the same kind of role (owner of the database and the `public` schema, not superuser, no BYPASSRLS) and use it in `DATABASE_URL`. The init script runs only on an empty volume; for an existing database, run its three statements once by hand and reassign table ownership with `REASSIGN OWNED BY orbyte TO orbyte_app`.
+  - Not covered by RLS: child tables without an `institution_id` column (for example enrollments, timetable entries, record versions); they are reached only through their scoped parents.
 
 The rate limits are kept in memory per process. With more than one API instance, move them to Redis.
 
@@ -93,7 +97,7 @@ The rate limits are kept in memory per process. With more than one API instance,
 | Item | Status |
 |---|---|
 | Tenant isolation test suite | Done (app-level scope, D12) |
-| PostgreSQL row-level security as a second layer (D12) | **Not done** |
+| PostgreSQL row-level security as a second layer (D12) | Done (needs the non-superuser `orbyte_app` login in production) |
 | Load test (target: a whole department taking attendance in the same 10 minutes) | **Not done** |
 | Restore drill on the real host | **Not done** (procedure in §4) |
 | Uptime alerting | **Not done** (procedure in §5) |

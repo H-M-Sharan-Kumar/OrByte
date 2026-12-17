@@ -40,6 +40,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:e2e
+      - name: E2E again as a non-superuser, so row-level security is enforced
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE orbyte_rls_app LOGIN PASSWORD 'rlsapp' NOSUPERUSER NOBYPASSRLS; GRANT USAGE ON SCHEMA public TO orbyte_rls_app; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO orbyte_rls_app; GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO orbyte_rls_app;"
+          DATABASE_URL=postgresql://orbyte_rls_app:rlsapp@localhost:5432/orbyte pnpm test:e2e
       - run: pnpm build
 
   images:

@@ -257,7 +257,7 @@ Where the recommendation was phrased as a question, the approved v1 answer is:
 | D9 | Validation | Zod as the single schema source |
 | D10 | AI provider + data rule | One provider to start. Student records are never sent to the model. |
 | D11 | Python document worker | Defer it |
-| D12 | Tenant isolation | App-level scope now, RLS in Phase 8 |
+| D12 | Tenant isolation | App-level scope now, RLS in Phase 8 (RLS added 2026-12-17: see DEPLOYMENT.md §6) |
 | D13 | Auth method | Better Auth inside NestJS, email + password via invite links. Is institutional SSO needed? |
 | D14 | Hosting | AWS `ap-south-1` incl. self-hosted n8n. Frontend on Vercel or AWS under the same domain. Finalise in Phase 8. |
 | D15 | Frontend before Figma is ready | Backend phases 1–3 first. Wire UI only for approved screens, with no placeholder styling. |

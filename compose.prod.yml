@@ -9,7 +9,11 @@ services:
       POSTGRES_USER: orbyte
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       POSTGRES_DB: orbyte
-    volumes: [pgdata:/var/lib/postgresql/data]
+      # The API's own login (not a superuser, so row-level security applies). URL-safe characters only.
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init.sh:/docker-entrypoint-initdb.d/10-orbyte-app.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U orbyte"]
       interval: 5s
@@ -17,14 +21,14 @@ services:
   migrate:
     build: { context: ., target: migrate }
     environment:
-      DATABASE_URL: postgresql://orbyte:${POSTGRES_PASSWORD}@postgres:5432/orbyte
+      DATABASE_URL: postgresql://orbyte_app:${APP_DB_PASSWORD}@postgres:5432/orbyte
     depends_on: { postgres: { condition: service_healthy } }
   api:
     build: { context: ., target: api }
     restart: unless-stopped
     env_file: .env.production
     environment:
-      DATABASE_URL: postgresql://orbyte:${POSTGRES_PASSWORD}@postgres:5432/orbyte
+      DATABASE_URL: postgresql://orbyte_app:${APP_DB_PASSWORD}@postgres:5432/orbyte
     depends_on:
       migrate: { condition: service_completed_successfully }
   web:

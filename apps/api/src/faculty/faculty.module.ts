@@ -3,7 +3,7 @@ import { Session } from '@thallesp/nestjs-better-auth';
 import { z } from 'zod';
 import type { AuthSession } from '../auth/auth.js';
 import { ZodPipe } from '../common/http.js';
-import { prisma } from '../prisma/client.js';
+import { prisma, tenant } from '../prisma/client.js';
 
 const updateMeSchema = z
   .object({
@@ -34,6 +34,9 @@ export class FacultyService {
       select: profileSelect,
     });
     if (!profile) throw new ForbiddenException('No active faculty profile for this account.');
+    // From here on, this request's queries only see rows of the faculty member's institution (RLS).
+    const store = tenant.getStore();
+    if (store) store.institutionId = user.institutionId;
     return profile;
   }
 
