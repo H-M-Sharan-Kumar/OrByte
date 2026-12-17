@@ -1,6 +1,6 @@
 # Phase 0 Review — Architecture, Gaps and Plan
 
-**Status:** Recommendations D2–D16 **approved by the owner on 2026-12-16** ("approve the recommendations"). The spec files have been updated to match. Remaining open items: AI provider choice (D10) and frontend design direction (FRONTEND_SPEC §13).
+**Status:** Recommendations D2–D16 **approved by the owner on 2026-12-16** ("approve the recommendations"). The spec files have been updated to match. D10 provider: **Gemini**, chosen during Phase 6 under the owner's "do not ask any permission" instruction (2026-12-17) because it has a free API tier; switching providers means changing `apps/api/src/ai/gemini.ts` only. Frontend design direction is recorded in FRONTEND_DECISIONS.md.
 **Date:** 2026-12-16
 **Inputs:** README, PRD, TECH_STACK, API_SPEC, DATABASE_MODEL, FRONTEND_SPEC, WORKFLOWS_N8N, IMPLEMENTATION_PLAN.
 
@@ -75,7 +75,7 @@ The product is a single-tenant-today, multi-tenant-ready workspace for **faculty
 - Recipients are never stated. Faculty only, or also students and parents? This drives WhatsApp opt-in, templates and DPDP consent. *(D7)*
 
 **AI**
-- The provider is undecided ("OpenAI and/or Gemini"). *(D10)*
+- Provider: Gemini (resolved 2026-12-17, see the status line). *(D10)*
 - What data may leave the system? "Custom Excel from natural language" must not send student records to the model. The model should only translate the request into a whitelisted query spec, which the backend then executes.
 - Research Studio sources are not named, e.g. OpenAlex, Crossref, Semantic Scholar, arXiv, plus which web-search provider.
 - PPT "theme selection" is a visual-identity decision and belongs to the owner.

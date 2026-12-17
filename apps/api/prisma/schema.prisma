@@ -143,6 +143,7 @@ model FacultyProfile {
   department  Department?        @relation(fields: [departmentId], references: [id])
   allocations SubjectAllocation[]
   attendanceSubmissions AttendanceSubmission[]
+  aiJobs      AiJob[]
 
   @@unique([institutionId, employeeCode])
   @@index([institutionId])
@@ -648,4 +649,41 @@ model SessionTopic {
   @@unique([classSessionId, topicId])
   @@index([topicId])
   @@map("session_topics")
+}
+
+enum AiJobKind {
+  EXCEL
+  PRESENTATION
+  RESEARCH
+}
+
+enum AiJobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+/// AI Studio generation history. The generated file is stored inline.
+/// shortcut: bytes live in Postgres (files are a few hundred KB); move to object storage with signed URLs when S3 arrives (C9).
+model AiJob {
+  id               String      @id @default(uuid()) @db.Uuid
+  institutionId    String      @map("institution_id") @db.Uuid
+  facultyProfileId String      @map("faculty_profile_id") @db.Uuid
+  kind             AiJobKind
+  status           AiJobStatus @default(QUEUED)
+  title            String
+  input            Json
+  result           Json?
+  fileName         String?     @map("file_name")
+  fileType         String?     @map("file_type")
+  file             Bytes?
+  error            String?
+  createdAt        DateTime    @default(now()) @map("created_at")
+  finishedAt       DateTime?   @map("finished_at")
+
+  faculty FacultyProfile @relation(fields: [facultyProfileId], references: [id])
+
+  @@index([facultyProfileId, createdAt])
+  @@map("ai_jobs")
 }

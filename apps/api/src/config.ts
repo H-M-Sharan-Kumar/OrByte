@@ -28,6 +28,11 @@ export const envSchema = z.object({
   N8N_EVENTS_WEBHOOK_URL: optional(z.string().url()),
   N8N_SIGNING_SECRET: optional(z.string().min(32, 'N8N_SIGNING_SECRET must be at least 32 characters')),
   N8N_SERVICE_TOKEN: optional(z.string().min(32, 'N8N_SERVICE_TOKEN must be at least 32 characters')),
+  // AI Studio (D10). Without the key the AI steps answer 503; the base URLs let tests point at a local stand-in.
+  GEMINI_API_KEY: optional(z.string().min(10)),
+  GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
+  GEMINI_BASE_URL: z.string().url().default('https://generativelanguage.googleapis.com'),
+  OPENALEX_BASE_URL: z.string().url().default('https://api.openalex.org'),
 }).refine((e) => !e.N8N_EVENTS_WEBHOOK_URL || e.N8N_SIGNING_SECRET, { message: 'N8N_SIGNING_SECRET is required when N8N_EVENTS_WEBHOOK_URL is set', path: ['N8N_SIGNING_SECRET'] });
 
 export type Env = z.infer<typeof envSchema>;

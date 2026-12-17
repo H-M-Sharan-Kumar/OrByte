@@ -5,7 +5,7 @@ The product specification lives in [docs/product](docs/product/README.md). Start
 
 ## Status
 
-Phases 1 to 5 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done, plus the n8n integration (Phase 7, except the WhatsApp inbound endpoint).
+Phases 1 to 6 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done, plus the n8n integration (Phase 7, except the WhatsApp inbound endpoint).
 
 **Phase 1, foundation:**
 - NestJS 12 API with Prisma 7 on PostgreSQL 17
@@ -33,6 +33,13 @@ Phases 1 to 5 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) 
 - a teaching plan computed from the timetable: planned date per topic, a forecast for unfinished topics, hours behind, an at-risk flag and a plain explanation; progress is weighted by hours
 - a reports catalog with Excel exports: attendance register, assessment marks, syllabus progress (generated on request; no job queue yet)
 
+**Phase 6, AI Studio** (Gemini, decision D10; set `GEMINI_API_KEY` to turn the AI steps on):
+- Excel: four workbook templates over real records (attendance summary, absentees, low attendance, attendance and marks). AI only turns a plain request into a template and filters, which the faculty checks before building.
+- Presentations: AI drafts an outline (optionally from a class's syllabus or a research search); the faculty edits it; OrByte builds the PPTX with speaker notes in a light or navy style.
+- Research: paper search through OpenAlex, peer-reviewed vs preprint labels, and an AI summary that may cite only the papers found (anything else is rejected). References on research slides come from the search results, never from the model.
+- Student names and records are never put in a prompt; an e2e test checks every prompt.
+- Jobs run in the API process and are kept as history with their files (no queue or object storage yet).
+
 **Automation:** a signed outbox relay to n8n and an internal API for it. The n8n side is described in [automation/README.md](automation/README.md).
 
 **Web app** (`apps/web`, Next.js), styled per [FRONTEND_DECISIONS.md](docs/product/FRONTEND_DECISIONS.md):
@@ -46,6 +53,7 @@ Phases 1 to 5 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) 
 - marks: create an assessment (type, maximum, optional pass mark, decimals), enter or paste marks, save drafts, submit, then correct one student at a time with a reason; average, median and below-pass from the server
 - syllabus: progress per class against the plan, and each class's teaching plan topic by topic; record topics taught on a class's attendance page
 - reports: pick a class or assessment and download Excel
+- AI Studio: workbooks, slide outlines to review and build, paper search with summaries, and the files generated
 
 
 

@@ -97,6 +97,8 @@ For local development use Docker Compose for PostgreSQL, Redis and n8n where app
 - Must not own core academic rules or write attendance/marks directly.
 
 ### AI providers
+Built with **Gemini** (`generateContent`, JSON output validated with zod) per D10. Model, base URL and key come from `GEMINI_MODEL`, `GEMINI_BASE_URL`, `GEMINI_API_KEY`. Scholarly search uses OpenAlex (no key).
+
 - Interpret faculty text.
 - Assist with content generation and research.
 - Return structured proposals.

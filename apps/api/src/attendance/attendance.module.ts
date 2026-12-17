@@ -369,5 +369,5 @@ export class AttendanceController {
   }
 }
 
-@Module({ imports: [AcademicModule], controllers: [AttendanceController], providers: [AttendanceService] })
+@Module({ imports: [AcademicModule], controllers: [AttendanceController], providers: [AttendanceService], exports: [AttendanceService] })
 export class AttendanceModule {}
