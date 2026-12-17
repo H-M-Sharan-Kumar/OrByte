@@ -5,6 +5,7 @@ import { AcademicModule } from './academic/academic.module.js';
 import { StudioModule } from './ai/studio.module.js';
 import { AttendanceModule } from './attendance/attendance.module.js';
 import { IntegrationsModule } from './integrations/integrations.module.js';
+import { WhatsappModule } from './integrations/whatsapp.module.js';
 import { MarksModule } from './marks/marks.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { SyllabusModule } from './syllabus/syllabus.module.js';
@@ -32,7 +33,7 @@ export class HealthController {
 
 // AuthModule registers its guard globally: every route requires a session unless marked @AllowAnonymous().
 @Module({
-  imports: [AuthModule.forRoot({ auth }), FacultyModule, AcademicModule, AttendanceModule, MarksModule, SyllabusModule, ReportsModule, IntegrationsModule, StudioModule],
+  imports: [AuthModule.forRoot({ auth }), FacultyModule, AcademicModule, AttendanceModule, MarksModule, SyllabusModule, ReportsModule, IntegrationsModule, WhatsappModule, StudioModule],
   controllers: [HealthController],
 })
 export class AppModule {}

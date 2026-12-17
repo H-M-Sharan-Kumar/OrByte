@@ -37,7 +37,9 @@ const rowSchemas = {
   departments: z.object({ code, name: z.string().min(1) }),
   subjects: z.object({ code, name: z.string().min(1), department: code, kind: z.enum(['THEORY', 'LAB']).optional(), credits: z.coerce.number().int().min(0).max(30).optional() }),
   syllabus: z.object({ subject: code, unit: z.coerce.number().int().min(1).max(50), unit_title: z.string().min(1), topic: z.string().trim().min(1), hours: z.coerce.number().positive().max(99) }),
-  faculty: z.object({ email: z.string().email().transform((s) => s.toLowerCase()), name: z.string().min(1), employee_code: z.string().optional(), department: code, designation: z.string().optional() }),
+  faculty: z.object({ email: z.string().email().transform((s) => s.toLowerCase()), name: z.string().min(1), employee_code: z.string().optional(), department: code, designation: z.string().optional(),
+    // WhatsApp number with country code; spaces, dashes and + are dropped.
+    phone: z.string().optional().transform((s) => (s ? s.replace(/[\s()+-]/g, '') : undefined)).pipe(z.string().regex(/^\d{10,15}$/, 'phone must be 10 to 15 digits with the country code').optional()) }),
   students: z.object({ usn, name: z.string().min(1), email: z.string().email().optional(), term: z.string().min(1), section: sectionRef }),
   groups: z.object({ term: z.string().min(1), kind: z.enum(['BATCH', 'ELECTIVE']), name: z.string().min(1), section: sectionRef.optional(), usn }),
   allocations: z.object({ term: z.string().min(1), subject: code, faculty_email: z.string().email().transform((s) => s.toLowerCase()), group: z.string().min(1) }),
@@ -174,8 +176,12 @@ function handlers(tx: TransactionClient, inst: string, report: ImportReport, has
     },
     async faculty(r: Rows['faculty']) {
       const departmentId = (await dept(r.department)).id;
-      const profile = { departmentId, employeeCode: r.employee_code, designation: r.designation };
+      const profile = { departmentId, employeeCode: r.employee_code, designation: r.designation, phone: r.phone };
       const user = await tx.user.findUnique({ where: { email: r.email } });
+      if (r.phone) {
+        const holder = await tx.facultyProfile.findUnique({ where: { phone: r.phone }, select: { userId: true } });
+        if (holder && holder.userId !== user?.id) fail(`phone ${r.phone} is already linked to another faculty account`);
+      }
       if (user) {
         if (user.institutionId !== inst) fail(`${r.email} belongs to another institution`);
         if (user.role !== 'FACULTY') fail(`${r.email} is not a faculty account`);

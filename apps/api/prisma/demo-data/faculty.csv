@@ -1,4 +1,4 @@
-email,name,employee_code,department,designation
-faculty@demo.orbyte.local,Demo Faculty,DEMO-F001,AIML,Assistant Professor
-priya.rao@demo.orbyte.local,Priya Rao,DEMO-F002,AIML,Associate Professor
-arjun.shetty@demo.orbyte.local,Arjun Shetty,DEMO-F003,AIML,Assistant Professor
+email,name,employee_code,department,designation,phone
+faculty@demo.orbyte.local,Demo Faculty,DEMO-F001,AIML,Assistant Professor,910000000001
+priya.rao@demo.orbyte.local,Priya Rao,DEMO-F002,AIML,Associate Professor,910000000002
+arjun.shetty@demo.orbyte.local,Arjun Shetty,DEMO-F003,AIML,Assistant Professor,910000000003

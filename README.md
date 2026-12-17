@@ -5,7 +5,7 @@ The product specification lives in [docs/product](docs/product/README.md). Start
 
 ## Status
 
-Phases 1 to 6 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done, plus the n8n integration (Phase 7, except the WhatsApp inbound endpoint). Phase 8 production setup is in place (images, hardening, tenant-isolation tests); the go-live checklist in [DEPLOYMENT.md](docs/product/DEPLOYMENT.md#7-before-go-live-owner-sign-off) lists what is still open.
+Phases 1 to 6 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done, plus the n8n integration and WhatsApp attendance (Phase 7). Phase 8 production setup is in place (images, hardening, tenant-isolation tests); the go-live checklist in [DEPLOYMENT.md](docs/product/DEPLOYMENT.md#7-before-go-live-owner-sign-off) lists what is still open.
 
 **Phase 1, foundation:**
 - NestJS 12 API with Prisma 7 on PostgreSQL 17

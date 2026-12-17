@@ -13,7 +13,7 @@ All automation lives in **one n8n workflow, "OrByte"** (`evZwN1p39tHFkHaO`, buil
 
 The earlier separate workflows (`vRCD8o7cLMIxRTWL`, `NV2384da4lHdLsB0`, `glTKEGxeU7hZDOHl`, `GZKq5my7x0Xbrqlr`) are archived. The legacy prototype "FacultyFlow - WhatsApp assistant" (`aYxM1nn1kN6Y403P`) is inactive and superseded. Archive it once OrByte is live.
 
-Trade-off of one workflow: publishing or deactivating affects all four sections together, and section 3 can only go live once the backend WhatsApp endpoint exists. Until then, disable the section 3 trigger node before publishing.
+Trade-off of one workflow: publishing or deactivating affects all four sections together, Section 3 needs the WhatsApp Business credential and faculty phone numbers in the import (`faculty.csv` column `phone`); without them, disable the section 3 trigger node before publishing.
 
 ## How the backend and n8n talk
 
@@ -27,7 +27,7 @@ Trade-off of one workflow: publishing or deactivating affects all four sections 
 1. Backend `.env`: set `N8N_EVENTS_WEBHOOK_URL` (the production URL of section 1's webhook, path `orbyte-events`), `N8N_SIGNING_SECRET` (≥ 32 chars) and `N8N_SERVICE_TOKEN` (≥ 32 chars).
 2. n8n: create the Variable `ORBYTE_SIGNING_SECRET` (same value as `N8N_SIGNING_SECRET`). Create the credentials `OrByte backend service token` (Custom Auth, header `Authorization: Bearer <N8N_SERVICE_TOKEN>`), `OrByte SMTP` and, for section 3, `OrByte WhatsApp Business`.
 3. Fill the placeholders: API base URL and sender in "1 · Settings", "2 · Settings" and "3 · Normalize inbound message", plus the operator address in "4 · Email the operator".
-4. Disable "3 · WhatsApp inbound" until the backend endpoint exists, and deactivate FacultyFlow before enabling it (they share the WhatsApp trigger).
+4. Deactivate FacultyFlow before enabling section 3 (they share the WhatsApp trigger). If WhatsApp is not set up yet, disable "3 · WhatsApp inbound".
 5. Publish "OrByte".
 
 ## Section 1 · Event notifications
@@ -71,7 +71,7 @@ Trade-off of one workflow: publishing or deactivating affects all four sections 
 | Data retention | Successful executions are not saved. Failed executions are saved for debugging and must be pruned per the retention policy. |
 | What it must never do | Parse commands, match USNs, check authorization, compute attendance/marks, or write to the database. |
 
-### Backend contract (to implement in NestJS, Phase 7)
+### Backend contract (built: `apps/api/src/integrations/whatsapp.module.ts`)
 
 `POST /api/v1/internal/whatsapp/inbound`
 
@@ -90,6 +90,14 @@ Response `200`:
 ```
 
 `reply` may be `null`, in which case nothing is sent. A repeated `Idempotency-Key` returns the original response.
+
+Commands faculty can send (the backend parses them; n8n never does):
+- `ABSENT: 006, 012` or `PRESENT: …` (3-character endings or full USNs) previews attendance for the class that started most recently today and still needs it. `ABSENT: NONE` means everyone is present.
+- `CLASSES` lists today's classes; `2 ABSENT: 006` picks class 2.
+- `CONFIRM` saves the latest preview through the same confirm path as the web app (audit and outbox included). `CANCEL` discards it.
+- `HELP` lists the commands.
+
+Unknown numbers get no reply. Replies carry USNs only, never student names. Each message is stored in `whatsapp_messages` with its reply (retention: see the DPDP item in DEPLOYMENT.md).
 
 The backend owns all of the following:
 - mapping the sender to faculty
