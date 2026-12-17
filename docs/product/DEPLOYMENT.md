@@ -92,13 +92,38 @@ Compare the counts with production, then drop `orbyte_restore`. Write down the d
 
 The rate limits are kept in memory per process. With more than one API instance, move them to Redis.
 
+## 6a. Load test
+
+`apps/api/scripts/load-test.ts` builds a temporary institution through the normal importer, has every faculty member at once sign in, open today's class, preview an absent list, confirm it and read the register, then deletes the institution. Run it against a dev or staging API (sign-in rate limits only apply in production):
+
+```powershell
+cd apps/api; node --import @swc-node/register/esm-register scripts/load-test.ts --faculty 40 --students 60 --api http://localhost:3000
+```
+
+Results on the development PC (Windows, API in watch mode, embedded PostgreSQL 17, row-level security on), all faculty pressing the button in the same instant, which is far harsher than a department spreading over 10 minutes:
+
+| Run | Completed | Failed requests | Records saved | Wall time |
+|---|---|---|---|---|
+| 40 faculty × 60 students | 40/40 | 0 | 2,400/2,400 | 9.0 s |
+
+| Step (40 at once) | p50 | p95 | max |
+|---|---|---|---|
+| sign in | 2.95 s | 2.98 s | 2.98 s |
+| today's classes | 0.89 s | 1.00 s | 1.01 s |
+| open session | 1.11 s | 1.17 s | 1.17 s |
+| preview | 1.04 s | 1.17 s | 1.18 s |
+| confirm | 2.50 s | 2.60 s | 2.64 s |
+| register | 0.49 s | 0.57 s | 0.57 s |
+
+What limits it: sign-in hashes passwords on the API's single Node.js thread, so simultaneous sign-ins queue (they happen once per session, not per class). Confirm writes a roster's records, the audit row and the outbox event in one transaction. If a larger institution needs more, run 2+ API containers behind the proxy (move the in-memory rate limits to Redis first, §6) and raise the database pool. Repeat the test on the production-sized host before go-live.
+
 ## 7. Before go-live (owner sign-off)
 
 | Item | Status |
 |---|---|
 | Tenant isolation test suite | Done (app-level scope, D12) |
 | PostgreSQL row-level security as a second layer (D12) | Done (needs the non-superuser `orbyte_app` login in production) |
-| Load test (target: a whole department taking attendance in the same 10 minutes) | **Not done** |
+| Load test (target: a whole department taking attendance in the same 10 minutes) | Done on the dev PC (§6a: 40 at once, 0 errors); repeat on the production host |
 | Restore drill on the real host | **Not done** (procedure in §4) |
 | Uptime alerting | Built (n8n section 5); needs the public URL, SMTP credential and publishing. Add an external check too (§5). |
 | DPDP privacy review and retention policy (students may be under 18) | **Owner / legal** |
