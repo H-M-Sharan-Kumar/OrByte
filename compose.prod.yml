@@ -1,0 +1,36 @@
+# Production-shaped stack for a single host or for staging UAT. Secrets come from .env.production (never committed).
+#   docker compose -f compose.prod.yml --env-file .env.production up -d --build
+# Put a TLS-terminating proxy (load balancer, Caddy, nginx) in front of `web`; only `web` is exposed.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: orbyte
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: orbyte
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbyte"]
+      interval: 5s
+      retries: 10
+  migrate:
+    build: { context: ., target: migrate }
+    environment:
+      DATABASE_URL: postgresql://orbyte:${POSTGRES_PASSWORD}@postgres:5432/orbyte
+    depends_on: { postgres: { condition: service_healthy } }
+  api:
+    build: { context: ., target: api }
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      DATABASE_URL: postgresql://orbyte:${POSTGRES_PASSWORD}@postgres:5432/orbyte
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+  web:
+    build: { context: ., target: web, args: { API_ORIGIN: http://api:3000 } }
+    restart: unless-stopped
+    ports: ["127.0.0.1:3001:3001"]
+    depends_on: [api]
+volumes:
+  pgdata:

@@ -41,3 +41,12 @@ jobs:
       - run: pnpm test
       - run: pnpm test:e2e
       - run: pnpm build
+
+  images:
+    # Proves the production images build; nothing is pushed until a registry is chosen (D14).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target api -t orbyte-api .
+      - run: docker build --target web -t orbyte-web .
+      - run: docker build --target migrate -t orbyte-migrate .

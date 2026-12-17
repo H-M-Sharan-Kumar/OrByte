@@ -2,14 +2,15 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { EnvelopeInterceptor, ErrorEnvelopeFilter, requestId } from './common/http.js';
+import { EnvelopeInterceptor, ErrorEnvelopeFilter, requestId, securityHeaders } from './common/http.js';
 import { env } from './config.js';
 
 export async function createApp() {
   // bodyParser off: Better Auth needs the raw body; nestjs-better-auth re-adds parsers for other routes.
   const app = await NestFactory.create(AppModule, { bodyParser: false, logger: env.NODE_ENV === 'test' ? ['error'] : undefined });
   app.setGlobalPrefix('api/v1');
-  app.use(requestId);
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
+  app.use(requestId, securityHeaders);
   app.useGlobalFilters(new ErrorEnvelopeFilter());
   app.useGlobalInterceptors(new EnvelopeInterceptor());
   app.enableShutdownHooks();

@@ -18,6 +18,8 @@ export const envSchema = z.object({
   API_BASE_URL: z.string().url(),
   WEB_APP_URL: z.string().url(),
   TRUSTED_ORIGINS: csv,
+  // Reverse proxies in front of the API (the web server's /api/v1 rewrite, a load balancer), so rate limits see the real client IP.
+  TRUSTED_PROXIES: optional(csv),
   BETTER_AUTH_SECRET: z.string().min(32, 'BETTER_AUTH_SECRET must be at least 32 characters'),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().positive(),
@@ -33,7 +35,9 @@ export const envSchema = z.object({
   GEMINI_MODEL: z.string().min(1).default('gemini-2.5-flash'),
   GEMINI_BASE_URL: z.string().url().default('https://generativelanguage.googleapis.com'),
   OPENALEX_BASE_URL: z.string().url().default('https://api.openalex.org'),
-}).refine((e) => !e.N8N_EVENTS_WEBHOOK_URL || e.N8N_SIGNING_SECRET, { message: 'N8N_SIGNING_SECRET is required when N8N_EVENTS_WEBHOOK_URL is set', path: ['N8N_SIGNING_SECRET'] });
+})
+  .refine((e) => e.NODE_ENV !== 'production' || (e.API_BASE_URL.startsWith('https://') && e.WEB_APP_URL.startsWith('https://')), { message: 'API_BASE_URL and WEB_APP_URL must use https in production', path: ['API_BASE_URL'] })
+  .refine((e) => !e.N8N_EVENTS_WEBHOOK_URL || e.N8N_SIGNING_SECRET, { message: 'N8N_SIGNING_SECRET is required when N8N_EVENTS_WEBHOOK_URL is set', path: ['N8N_SIGNING_SECRET'] });
 
 export type Env = z.infer<typeof envSchema>;
 

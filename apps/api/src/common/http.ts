@@ -16,6 +16,32 @@ export function requestId(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
+/** API responses are data, never pages: no sniffing, framing or caching of personal data. */
+export function securityHeaders(_req: Request, res: Response, next: NextFunction) {
+  res.setHeader('x-content-type-options', 'nosniff');
+  res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('referrer-policy', 'no-referrer');
+  res.setHeader('cache-control', 'no-store');
+  next();
+}
+
+/**
+ * Fixed-window counter: true while `key` has made fewer than `max` calls in the current window.
+ * shortcut: in-memory, per process; move to Redis when the API runs on more than one instance.
+ */
+export function rateLimiter(max: number, windowMs: number) {
+  const hits = new Map<string, { start: number; count: number }>();
+  return (key: string, now = Date.now()) => {
+    const h = hits.get(key);
+    if (!h || now - h.start >= windowMs) {
+      hits.set(key, { start: now, count: 1 });
+      return true;
+    }
+    h.count += 1;
+    return h.count <= max;
+  };
+}
+
 const reqId = (req: Request) => (req as Request & { id?: string }).id ?? 'unknown';
 
 const CODES: Record<number, string> = {

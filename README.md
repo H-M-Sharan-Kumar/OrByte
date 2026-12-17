@@ -5,7 +5,7 @@ The product specification lives in [docs/product](docs/product/README.md). Start
 
 ## Status
 
-Phases 1 to 6 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done, plus the n8n integration (Phase 7, except the WhatsApp inbound endpoint).
+Phases 1 to 6 of the [roadmap](docs/product/PHASE_0_REVIEW.md#6-phased-roadmap) are done, plus the n8n integration (Phase 7, except the WhatsApp inbound endpoint). Phase 8 production setup is in place (images, hardening, tenant-isolation tests); the go-live checklist in [DEPLOYMENT.md](docs/product/DEPLOYMENT.md#7-before-go-live-owner-sign-off) lists what is still open.
 
 **Phase 1, foundation:**
 - NestJS 12 API with Prisma 7 on PostgreSQL 17
@@ -94,6 +94,10 @@ pnpm --filter @orbyte/api import:academic <folder> --institution <CODE> --commit
 ```
 
 The whole import runs in one transaction: if any row has an error, nothing is saved and the report lists the file and row. New faculty get a set-password email after the import commits.
+
+## Production
+
+See [docs/product/DEPLOYMENT.md](docs/product/DEPLOYMENT.md). In short: `docker compose -f compose.prod.yml --env-file .env.production up -d --build` builds the `api`, `web` and `migrate` images from the root `Dockerfile`, migrates, then starts the stack.
 
 ## Checks
 

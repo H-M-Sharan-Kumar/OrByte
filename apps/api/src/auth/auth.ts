@@ -15,7 +15,10 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   trustedOrigins: env.TRUSTED_ORIGINS,
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
-  advanced: { database: { generateId: 'uuid' } },
+  advanced: { database: { generateId: 'uuid' }, ipAddress: { trustedProxies: env.TRUSTED_PROXIES } },
+  // On by default in production only (memory store, 100 requests / 10 s); password emails get a tighter limit.
+  // shortcut: memory store is per process; move to Redis (secondary storage) when the API runs on more than one instance.
+  rateLimit: { customRules: { '/request-password-reset': { window: 60, max: 3 }, '/sign-in/email': { window: 60, max: 10 } } },
   emailAndPassword: {
     enabled: true,
     disableSignUp: true,

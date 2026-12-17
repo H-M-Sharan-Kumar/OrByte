@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpException, Injectable, Logger, Module, NotFoundException, type OnModuleInit, Param, ParseUUIDPipe, Post, StreamableFile, UnprocessableEntityException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpException, HttpStatus, Injectable, Logger, Module, NotFoundException, type OnModuleInit, Param, ParseUUIDPipe, Post, StreamableFile, UnprocessableEntityException } from '@nestjs/common';
 import { Session } from '@thallesp/nestjs-better-auth';
 import ExcelJS from 'exceljs';
 import PptxGenJSModule from 'pptxgenjs';
@@ -7,7 +7,7 @@ import { AcademicModule, AcademicService } from '../academic/academic.module.js'
 import { isoDate, localDate } from '../academic/schedule.js';
 import { AttendanceModule, AttendanceService } from '../attendance/attendance.module.js';
 import type { AuthSession } from '../auth/auth.js';
-import { ZodPipe } from '../common/http.js';
+import { rateLimiter, ZodPipe } from '../common/http.js';
 import { env } from '../config.js';
 import type { AiJobKind, Prisma } from '../generated/prisma/client.js';
 import { MarksModule, MarksService } from '../marks/marks.module.js';
@@ -103,7 +103,14 @@ export class StudioService implements OnModuleInit {
     return { aiConfigured: Boolean(env.GEMINI_API_KEY), templates: Object.entries(TEMPLATES).map(([id, description]) => ({ id, description })) };
   }
 
+  // Each AI call costs money and quota; cap it per faculty member.
+  private readonly allowAi = rateLimiter(40, 60 * 60 * 1000);
+  private limit(session: AuthSession) {
+    if (!this.allowAi(session.user.id)) throw new HttpException('You have reached the AI Studio limit of 40 requests an hour. Try again later.', HttpStatus.TOO_MANY_REQUESTS);
+  }
+
   private async start(session: AuthSession, kind: AiJobKind, title: string, input: Prisma.InputJsonValue, work: () => Promise<Output>) {
+    this.limit(session);
     const c = await this.academic.ctx(session);
     const job = await prisma.aiJob.create({ data: { institutionId: c.institutionId, facultyProfileId: c.facultyId, kind, title, input } });
     setImmediate(async () => {
@@ -150,6 +157,7 @@ export class StudioService implements OnModuleInit {
 
   // ── Excel ──
   async interpret(session: AuthSession, request: string) {
+    this.limit(session);
     const ctx = await this.academic.context(session);
     const c = await this.academic.ctx(session);
     const classes = ctx.allocations.map((a, i) => `${i + 1}. ${a.subject.code} ${a.subject.name}, ${a.group.name}`).join('\n');
@@ -253,6 +261,7 @@ Answer JSON: {"template": one template id or null if none fits, "classNumber": n
 
   // ── Presentation ──
   async outline(session: AuthSession, body: z.infer<typeof outlineRequest>) {
+    this.limit(session);
     let context = '';
     let references: string[] = [];
     if (body.allocationId) {

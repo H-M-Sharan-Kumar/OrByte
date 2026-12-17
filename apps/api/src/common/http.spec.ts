@@ -1,6 +1,6 @@
 import { ArgumentsHost, BadRequestException, NotFoundException } from '@nestjs/common';
 import { z } from 'zod';
-import { ErrorEnvelopeFilter, ZodPipe } from './http.js';
+import { ErrorEnvelopeFilter, ZodPipe, rateLimiter } from './http.js';
 
 function host(id = 'req-12345678') {
   const res = { statusCode: 0, body: undefined as unknown, status(c: number) { this.statusCode = c; return this; }, json(b: unknown) { this.body = b; return this; } };
@@ -41,5 +41,13 @@ describe('ZodPipe', () => {
       const details = ((e as BadRequestException).getResponse() as { details: { path: string }[] }).details;
       expect(details.map((d) => d.path)).toContain('usn');
     }
+  });
+});
+
+describe('rateLimiter', () => {
+  it('allows max calls per window per key, then resets', () => {
+    const allow = rateLimiter(2, 1000);
+    expect([allow('a', 0), allow('a', 10), allow('a', 20), allow('b', 20)]).toEqual([true, true, false, true]);
+    expect(allow('a', 1000)).toBe(true);
   });
 });
