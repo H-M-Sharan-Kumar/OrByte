@@ -1,3 +1,4 @@
+import { AppIcon } from "@/components/app-icons";
 import { desc, sql } from "drizzle-orm";
 import { type Brand, BrandLogo } from "@/components/brand";
 import { Badge, Card, Empty, PageHeader, td, th } from "@/components/ui";
@@ -28,7 +29,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" icon={<AppIcon name="settings" size="lg" />} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card title="Your account">
           <dl className="grid grid-cols-[140px_1fr] gap-y-2 text-[13px]">

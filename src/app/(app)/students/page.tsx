@@ -1,3 +1,4 @@
+import { AppIcon } from "@/components/app-icons";
 import Link from "next/link";
 import { Badge, Button, Card, Empty, Input, PageHeader, Select, pct, td, th } from "@/components/ui";
 import { getSetup } from "@/server/setup";
@@ -14,7 +15,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHeader title="Students" description="Search by name, full USN or the last digits of the USN." />
+      <PageHeader title="Students" icon={<AppIcon name="students" size="lg" />} description="Search by name, full USN or the last digits of the USN." />
       <Card pad={false}>
         <form className="flex flex-wrap items-end gap-3 border-b border-line p-4" role="search">
           <Input name="q" defaultValue={q} placeholder="Search students" aria-label="Search students" className="min-w-56 flex-1" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/app-icons";
 import { Camera, Check, ListChecks, Type, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -160,7 +161,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
   }
 
   if (!classes.length) {
-    return (<><PageHeader title="Attendance" /><Card><Empty title="No classes to record yet" action={<Link className="text-link" href="/setup">Open Academic Setup</Link>}>
+    return (<><PageHeader title="Attendance" icon={<AppIcon name="attendance" size="lg" />} /><Card><Empty title="No classes to record yet" action={<Link className="text-link" href="/setup">Open Academic Setup</Link>}>
       Add a section, a subject and assign the subject to the section first.</Empty></Card></>);
   }
 
@@ -169,7 +170,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
 
   return (
     <>
-      <PageHeader title="Attendance" description="Record a class, correct a saved one, or read a photo of the attendance sheet." />
+      <PageHeader title="Attendance" icon={<AppIcon name="attendance" size="lg" />} description="Record a class, correct a saved one, or read a photo of the attendance sheet." />
 
       <Card title="Record a class">
         {(() => {

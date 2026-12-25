@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/app-icons";
 import { Download } from "lucide-react";
 import { ExcelIcon, SourceLabel } from "@/components/brand";
 import { useRouter } from "next/navigation";
@@ -54,12 +55,12 @@ export function ReportBuilder({ sections, subjects, preset, jobs }: { sections: 
   }
 
   if (!sections.length) {
-    return (<><PageHeader title="Excel Reports" /><Card><Empty title="Nothing to report yet">Set up sections and students first.</Empty></Card></>);
+    return (<><PageHeader title="Excel Reports" icon={<AppIcon name="reports" size="lg" />} /><Card><Empty title="Nothing to report yet">Set up sections and students first.</Empty></Card></>);
   }
 
   return (
     <>
-      <PageHeader title="Excel Reports" description="The same workbook is delivered here and on WhatsApp: profile, attendance detail and summary, marks, academic summary and report metadata." />
+      <PageHeader title="Excel Reports" icon={<AppIcon name="reports" size="lg" />} description="The same workbook is delivered here and on WhatsApp: profile, attendance detail and summary, marks, academic summary and report metadata." />
       <Card title="Build a report">
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void generate(); }}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

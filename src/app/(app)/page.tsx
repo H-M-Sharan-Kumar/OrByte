@@ -1,3 +1,4 @@
+import { AppIcon } from "@/components/app-icons";
 import { ExcelIcon, SourceLabel } from "@/components/brand";
 import { ArrowRight, BookOpenCheck, CalendarCheck, Sparkles, Users } from "lucide-react";
 import Link from "next/link";
@@ -45,7 +46,7 @@ export default async function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description={setup.year ? `Academic year ${setup.year.label} · ${formatDate(date)}` : "No academic year set up yet"}
+      <PageHeader title="Dashboard" icon={<AppIcon name="dashboard" size="lg" />} description={setup.year ? `Academic year ${setup.year.label} · ${formatDate(date)}` : "No academic year set up yet"}
         actions={<Link href="/reports" className={buttonClass("secondary")}><ExcelIcon />Excel report</Link>} />
 
       {!setup.year && (

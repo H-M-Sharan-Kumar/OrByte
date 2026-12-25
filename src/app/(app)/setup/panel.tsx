@@ -1,5 +1,6 @@
 "use client";
 
+import { AppIcon } from "@/components/app-icons";
 import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -46,7 +47,7 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
 
   return (
     <>
-      <PageHeader title="Academic Setup" description="Your academic year, sections, subjects and student lists. Everything else builds on these." />
+      <PageHeader title="Academic Setup" icon={<AppIcon name="setup" size="lg" />} description="Your academic year, sections, subjects and student lists. Everything else builds on these." />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card title="Academic year">

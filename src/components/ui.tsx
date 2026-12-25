@@ -135,14 +135,14 @@ export function Empty({ title, children, action }: { title: string; children?: R
   );
 }
 
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({ title, description, actions, icon }: { title: string; description?: string; actions?: ReactNode; icon?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="flex items-center gap-1.5 text-xs text-muted">
           <LayoutGrid className="size-3.5" aria-hidden />OrByte<ChevronRight className="size-3" aria-hidden /><span className="font-medium text-ink-2">{title}</span>
         </p>
-        <h1 className="mt-2 text-[32px] font-normal leading-tight tracking-[-0.03em] md:text-[40px]">{title}</h1>
+        <div className="mt-2 flex items-center gap-3">{icon}<h1 className="text-[32px] font-normal leading-tight tracking-[-0.03em] md:text-[40px]">{title}</h1></div>
         {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
