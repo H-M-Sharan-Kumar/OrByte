@@ -44,20 +44,30 @@ type Out = { step: string; data: Data; messages: OutboundMessage[]; reportQueued
 const cut = (s: string, n: number) => (s.length <= n ? s : s.slice(0, n - 1) + "…");
 const say = (text: string): OutboundMessage => ({ kind: "text", text: cut(text, 4096) });
 
+/** What the tap-list button says at each step, so the faculty knows what opens (WhatsApp allows 20 characters). */
+const BUTTON: Record<string, string> = {
+  started: "Open menu", attendance_menu: "Open menu", marks_menu: "Open menu",
+  awaiting_section: "Pick a section", awaiting_subject: "Pick a subject", awaiting_class: "Pick a class",
+  awaiting_assessment: "Pick an assessment", awaiting_category: "Pick a category", awaiting_slot: "Pick a class",
+  awaiting_student: "Pick a section", awaiting_review: "Pick an option", report_subject: "Pick subjects",
+};
+
 /**
- * Numbered menu. Sent as buttons (≤3, no descriptions) or a tap list (≤10) whose rows carry the numbers, so each
- * option appears once; plain numbered text only when it cannot be interactive. Typing the number always works.
+ * Menu. Sent as buttons (≤3, no descriptions) or a tap list (≤10); each option appears once, without number
+ * clutter, and the message says which button to tap. Plain numbered text only when it cannot be interactive.
+ * Typing the number or the option's words always works.
  */
-function menu(prompt: string, items: { title: string; description?: string; value: string }[], footer?: string) {
+function menu(prompt: string, items: { title: string; description?: string; value: string }[], footer?: string, button = "Choose") {
   const choices: Choice[] = items.map((it, i) => ({ n: String(i + 1), v: it.value, t: it.title }));
-  const body = `${prompt}${footer ? `\n\n${footer}` : ""}`;
-  const plain = `${prompt}\n\n${items.map((it, i) => `${i + 1}. ${it.title}${it.description ? ` · ${it.description}` : ""}`).join("\n")}${footer ? `\n\n${footer}` : ""}`;
   const buttons = items.length <= 3 && !items.some((it) => it.description);
-  const options: Option[] = items.map((it, i) => ({ id: String(i + 1), title: cut(`${i + 1}. ${it.title}`, buttons ? 20 : 24), description: it.description ? cut(it.description, 72) : undefined }));
+  const hint = buttons ? "" : `\n\n👇 Tap *${button}*`;
+  const body = `${prompt}${hint}${footer ? `\n\n${footer}` : ""}`;
+  const plain = `${prompt}\n\n${items.map((it, i) => `${i + 1}. ${it.title}${it.description ? ` · ${it.description}` : ""}`).join("\n")}\n\nReply with a number.${footer ? `\n\n${footer}` : ""}`;
+  const options: Option[] = items.map((it, i) => ({ id: String(i + 1), title: cut(it.title, buttons ? 20 : 24), description: it.description ? cut(it.description, 72) : undefined }));
   let message: OutboundMessage;
   if (body.length > 1024 || items.length > 10) message = say(plain);
   else if (buttons) message = { kind: "buttons", text: body, options };
-  else message = { kind: "list", text: body, button: "Choose", options };
+  else message = { kind: "list", text: body, button, options };
   return { message, choices };
 }
 
@@ -71,7 +81,7 @@ function picked(data: Data, input: Input): string | null {
 }
 
 function ask(step: string, data: Data, prompt: string, items: { title: string; description?: string; value: string }[], footer?: string, before: OutboundMessage[] = []): Out {
-  const m = menu(prompt, items, footer);
+  const m = menu(prompt, items, footer, BUTTON[step]);
   return { step, data: { ...data, choices: m.choices }, messages: [...before, m.message] };
 }
 
@@ -120,7 +130,8 @@ const MAIN = [
   { title: "📊 Excel report", value: "reports" },
   { title: "❓ Help", value: "help" },
 ];
-const ATTENDANCE = [
+const ATTENDANCE: { title: string; description?: string; value: string }[] = [
+  { title: "✅ Mark attendance", value: "mark" },
   { title: "👀 View a class", value: "view" }, { title: "✏️ Edit a class", value: "edit" },
   { title: "📈 Summary", description: "percent per student", value: "summary" },
   { title: "🚫 Class not held", description: "cancelled or rescheduled", value: "status" },
@@ -162,14 +173,14 @@ Nothing is saved until you tap ✅ Save.
 async function askSection(data: Data, flow: Flow, prompt = "Which section?"): Promise<Out> {
   const setup = await getSetup();
   if (!setup.sections.length) return main(data, [say("No sections are set up yet. Add them on the OrByte website under Academic Setup.")]);
-  return ask("awaiting_section", { ...data, flow }, prompt, setup.sections.map((s) => ({ title: `🏫 Section ${s.name}`, description: `${s.students} students`, value: s.id })), BACK);
+  return ask("awaiting_section", { ...data, flow }, prompt, setup.sections.map((s) => ({ title: `Section ${s.name}`, description: `${s.students} students`, value: s.id })), BACK);
 }
 
 async function askSubject(data: Data, before: OutboundMessage[] = []): Promise<Out> {
   const setup = await getSetup();
   const sec = setup.sections.find((s) => s.id === data.sectionId);
   if (!sec?.subjects.length) return main(data, [say("No subjects are assigned to this section yet. Assign them on the OrByte website under Academic Setup.")]);
-  return ask("awaiting_subject", data, `🏫 *Section ${sec.name}*\nWhich subject?`, sec.subjects.map((s) => ({ title: s.code, description: s.name, value: s.sectionSubjectId })), BACK, before);
+  return ask("awaiting_subject", data, `🏫 *Section ${sec.name}*\nWhich subject?`, sec.subjects.map((s) => ({ title: s.name, description: s.code, value: s.sectionSubjectId })), BACK, before);
 }
 
 const askDate = (data: Data) =>
@@ -210,8 +221,8 @@ const WHEN: Record<string, string> = { conducted: "already recorded", cancelled:
 async function askClass(data: Data, before: OutboundMessage[] = []): Promise<Out> {
   const day = await daySchedule(data.date!, data.sectionId);
   const items = day.periods.flatMap((p) => p.options.filter((o) => o.sectionSubjectId).map((o) => ({
-    title: `${o.subjectCode}${o.group ? ` ${o.group}` : ""}`,
-    description: `🕘 ${p.start}–${p.end} · ${o.subjectName} · ${WHEN[o.state] ?? o.state}${p.holiday ? " · holiday" : ""}`,
+    title: `${o.subjectName}${o.group ? ` ${o.group}` : ""}`,
+    description: `🕘 ${p.start}–${p.end} · ${o.subjectCode} · ${WHEN[o.state] ?? o.state}${p.holiday ? " · holiday" : ""}`,
     value: `t:${p.entryId}|${o.sectionSubjectId}`,
   })));
   const sec = day.periods[0]?.sectionName;
@@ -450,7 +461,7 @@ async function askReportSubject(data: Data): Promise<Out> {
   const r = data.report!;
   const sectionId = r.scope === "section" ? r.sectionId : r.scope === "student" ? (await studentProfile(r.studentId!)).student.sectionId : undefined;
   const list = sectionId ? setup.sections.find((s) => s.id === sectionId)?.subjects ?? [] : setup.subjects;
-  return ask("report_subject", data, "📚 *Which subjects?*", [{ title: "📚 All subjects", value: "all" }, ...list.map((s) => ({ title: s.code, description: s.name, value: s.id }))], BACK);
+  return ask("report_subject", data, "📚 *Which subjects?*", [{ title: "📚 All subjects", value: "all" }, ...list.map((s) => ({ title: s.name, description: s.code, value: s.id }))], BACK);
 }
 
 async function reportConfirm(data: Data): Promise<Out> {
@@ -555,7 +566,7 @@ export async function respond(me: Faculty, state: State, input: Input): Promise<
       if (choice === "marks") return marksMenu(data);
       if (choice === "records") {
         return ask("awaiting_student", { ...fresh(data), flow: "record" }, "🎓 *Student record*\nSend the full USN (e.g. 3BR25AI006), or pick a section to use the last 3 digits:",
-          (await getSetup()).sections.map((s) => ({ title: `🏫 Section ${s.name}`, value: s.id })), BACK);
+          (await getSetup()).sections.map((s) => ({ title: `Section ${s.name}`, value: s.id })), BACK);
       }
       if (choice === "reports") return ask("report_type", { ...fresh(data), flow: "report", report: {} }, "📊 *Which report?*", REPORT_TYPES);
       if (choice === "help") return main(data, [say(HELP)]);
@@ -563,11 +574,11 @@ export async function respond(me: Faculty, state: State, input: Input): Promise<
     }
     case "attendance_menu": {
       if (!choice) return attendanceMenu(data, [say("Please reply with a number from the menu.")]);
-      return askSection({ ...fresh(data) }, choice as Flow);
+      return askSection({ ...fresh(data) }, choice as Flow, `*${ATTENDANCE.find((a) => a.value === choice)?.title ?? ""}*\nWhich section?`);
     }
     case "marks_menu": {
       if (!choice) return marksMenu(data, [say("Please reply with a number from the menu.")]);
-      return askSection(fresh(data), choice === "enter" ? "marks_enter" : "marks_review");
+      return askSection(fresh(data), choice === "enter" ? "marks_enter" : "marks_review", choice === "enter" ? "📝 *Enter marks*\nWhich section?" : "👀 *Review marks*\nWhich section?");
     }
     case "awaiting_section": {
       if (!choice) return askSection(data, data.flow!, "Please choose a section by its number.");

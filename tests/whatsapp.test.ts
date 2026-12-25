@@ -77,7 +77,8 @@ describe("whatsapp gateway", () => {
   it("main menu goes out as a tap list; each option appears once", async () => {
     const out = await deliver(payload({ type: "text", text: { body: "hi" } }));
     expect(out[0]).toMatchObject({ kind: "list" });
-    expect(textOf(out[0])).toMatch(/1\. ✅ Mark attendance[\s\S]*6\. ❓ Help/);
+    expect(textOf(out[0])).toMatch(/✅ Mark attendance[\s\S]*❓ Help/);
+    expect(out[0].kind === "list" && out[0].button).toBe("Open menu");
     expect(out[0].kind === "list" && out[0].text).not.toMatch(/Mark attendance/); // not repeated in the body
   });
 });
@@ -92,7 +93,7 @@ describe("attendance by text", () => {
     expect(preview).toMatch(/Preview/);
     expect(preview).toMatch(/Present 3 · ❌ Absent 2/);
     expect(preview).toMatch(/Everyone else \(3\) is marked Present/);
-    expect(preview).toMatch(/1\. ✅ Save/);
+    expect(preview).toMatch(/✅ Save/);
     expect(await db.select().from(attendanceRecords)).toHaveLength(0);
     const saved = await say("save"); // the button's words work as well as its number
     expect(saved).toMatch(/\*Saved\* · Section A · TST101/);
