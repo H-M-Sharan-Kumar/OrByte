@@ -112,3 +112,7 @@ docs/            operations guide and screenshots
 ## Documentation
 
 [docs/operations.md](docs/operations.md) covers starting and stopping, logs, backup and restore, updating, deploying to Railway, and activating WhatsApp with Meta.
+
+## License
+
+OrByte is released under the [MIT License](LICENSE).
