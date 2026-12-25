@@ -1,4 +1,8 @@
-# OrByte
+<p align="center"><img src="src/assets/orbyte-mark.png" alt="OrByte logo" width="96"></p>
+
+<h1 align="center">OrByte</h1>
+
+<p align="center"><a href="https://orbyte-app-production.up.railway.app"><b>Live site: orbyte-app-production.up.railway.app</b></a></p>
 
 **A faculty workspace for attendance, academic marks, student records, timetables and Excel reports, usable from the website and from WhatsApp.**
 

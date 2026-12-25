@@ -1,7 +1,10 @@
 "use client";
 
 import { BookOpenCheck, CalendarDays, ClipboardCheck, FileSpreadsheet, LayoutGrid, LogOut, Menu, Search, Settings, SlidersHorizontal, Users, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import mark from "@/assets/orbyte-mark.png";
+import markWhite from "@/assets/orbyte-mark-white.png";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
@@ -26,7 +29,7 @@ export function Shell({ name, email, children }: { name: string; email: string; 
   const railBtn = "grid size-10 place-items-center rounded-xl transition-colors [&>svg]:size-[18px] [&>svg]:stroke-[1.7]";
   const rail = (
     <div className="flex w-[60px] shrink-0 flex-col items-center gap-2 rounded-[22px] bg-[#16181d] py-3 shadow-[0_12px_30px_-12px_rgb(22_24_29/0.6)]">
-      <Link href="/" aria-label="OrByte home" className="mb-2 grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#5b7cff] to-[#2b46e0] text-[17px] font-bold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]">O</Link>
+      <Link href="/" aria-label="OrByte home" className="mb-2 grid size-10 place-items-center rounded-xl bg-gradient-to-br from-[#5b7cff] to-[#2b46e0] shadow-[inset_0_1px_0_rgb(255_255_255/0.35)]"><Image src={markWhite} alt="" className="size-[22px]" priority /></Link>
       {RAIL.map(({ href, label, icon: Icon }) => (
         <Link key={href} href={href} onClick={() => setOpen(false)} aria-label={label} title={label} aria-current={active(href) ? "page" : undefined}
           className={cx(railBtn, active(href) ? "bg-white/15 text-white" : "text-white/55 hover:bg-white/10 hover:text-white")}><Icon /></Link>
@@ -65,7 +68,7 @@ export function Shell({ name, email, children }: { name: string; email: string; 
       <aside className="fixed inset-y-3 left-3 z-30 hidden gap-2 lg:flex">{rail}{panel}</aside>
       <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/80 bg-white/70 px-4 py-3 backdrop-blur-xl lg:hidden">
         <button onClick={() => setOpen(true)} className="rounded-lg p-1.5 hover:bg-white" aria-label="Open menu"><Menu className="size-5" /></button>
-        <span className="font-semibold">OrByte</span>
+        <span className="flex items-center gap-2 font-semibold"><Image src={mark} alt="" className="size-5" priority />OrByte</span>
         <span className="w-8" />
       </div>
       {open && (
