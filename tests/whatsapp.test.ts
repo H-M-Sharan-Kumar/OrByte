@@ -51,7 +51,8 @@ async function deliver(body: unknown) {
   for (const m of out) await ackOutbox(m.id, { ok: true, waMessageId: "sent" });
   return out.map((m) => m.message);
 }
-const textOf = (m: OutboundMessage) => ("text" in m ? m.text : m.caption);
+// Message text plus any tap-list / button rows, the way the faculty sees it.
+const textOf = (m: OutboundMessage) => ("options" in m ? `${m.text}\n${m.options.map((o) => `${o.title}${o.description ? ` ${o.description}` : ""}`).join("\n")}` : "text" in m ? m.text : m.caption);
 const say = async (text: string) => (await deliver(payload({ type: "text", text: { body: text } }))).map(textOf).join("\n---\n");
 const tap = async (id: string) => (await deliver(payload({ type: "interactive", interactive: { type: "list_reply", list_reply: { id, title: id } } }))).map(textOf).join("\n---\n");
 
@@ -73,33 +74,38 @@ describe("whatsapp gateway", () => {
     expect((await processEvent(first.events[0].id)).processed).toBe(false); // already handled
   });
 
-  it("main menu goes out as an interactive list with numbered text", async () => {
+  it("main menu goes out as a tap list; each option appears once", async () => {
     const out = await deliver(payload({ type: "text", text: { body: "hi" } }));
     expect(out[0]).toMatchObject({ kind: "list" });
-    expect(textOf(out[0])).toMatch(/1\. Student Attendance[\s\S]*5\. Help/);
+    expect(textOf(out[0])).toMatch(/1\. ✅ Mark attendance[\s\S]*6\. ❓ Help/);
+    expect(out[0].kind === "list" && out[0].text).not.toMatch(/Mark attendance/); // not repeated in the body
   });
 });
 
 describe("attendance by text", () => {
-  it("present-only entry makes the faculty decide about unlisted students, then saves only on confirm", async () => {
+  it("marks today's class in a few taps: absentees in one message, everyone else present, saved only on Save", async () => {
     await say("hi");
-    await say("1"); // attendance
-    await say("1"); // mark
-    await say("1"); // section A
-    await say("1"); // subject
-    await tap("1"); // today
-    expect(await say("1")).toMatch(/PRESENT/); // method: present
-    const review = await say("001, 002");
-    expect(review).toMatch(/Preview\. Nothing is saved/);
-    expect(review).toMatch(/3 students in this section were not listed/);
+    await say("1"); // ✅ Mark attendance
+    await say("1"); // section A (no timetable in this fixture, so the subject is asked)
+    expect(await say("1")).toMatch(/Send the \*absent\* students/); // subject -> one entry message
+    const preview = await say("001, 002");
+    expect(preview).toMatch(/Preview/);
+    expect(preview).toMatch(/Present 3 · ❌ Absent 2/);
+    expect(preview).toMatch(/Everyone else \(3\) is marked Present/);
+    expect(preview).toMatch(/1\. ✅ Save/);
     expect(await db.select().from(attendanceRecords)).toHaveLength(0);
-    const preview = await say("1"); // mark others absent
-    expect(preview).toMatch(/Present 2 · Absent 3/);
-    expect(preview).toMatch(/Save this attendance\?/);
-    expect(await db.select().from(attendanceRecords)).toHaveLength(0);
-    const saved = await say("1"); // confirm
-    expect(saved).toMatch(/Saved\. Section A · TST101/);
+    const saved = await say("save"); // the button's words work as well as its number
+    expect(saved).toMatch(/\*Saved\* · Section A · TST101/);
     expect(await db.select().from(attendanceRecords)).toHaveLength(5);
+  });
+
+  it("P: lists present students (rest absent); ALL marks everyone present", async () => {
+    await say("hi"); await say("1"); await say("1"); await say("1");
+    expect(await say("P: 001, 002")).toMatch(/Present 2 · ❌ Absent 3/);
+    await say("2"); // ✏️ Edit
+    expect(await say("ALL")).toMatch(/Present 5 · ❌ Absent 0/);
+    await say("1");
+    expect((await db.select().from(attendanceRecords)).every((r) => r.status === "present")).toBe(true);
   });
 
   it("unknown USN suffixes are flagged and nothing is saved", async () => {
@@ -123,9 +129,8 @@ describe("attendance from a photo", () => {
   it("keeps the original image, flags unclear rows and requires corrections and confirmation", async () => {
     let out = (await deliver(payload({ type: "image", image: { id: "media-1", mime_type: "image/jpeg" } }))).map(textOf).join("\n");
     expect(out).toMatch(/Photo received/);
-    await say("1"); // section A
-    await say("1"); // subject
-    out = await tap("1"); // today -> reads the stored image
+    await say("1"); // section A (today; no timetable, so the subject is asked)
+    out = await say("1"); // subject -> reads the stored image
     expect(out).toMatch(/Read from your photo/);
     expect(out).toMatch(/tick is smudged/);
     expect(out).toMatch(/identifier could not be read/);
@@ -147,13 +152,10 @@ describe("attendance from a photo", () => {
 
   it("a photo sent after choosing the class in Mark Attendance is read for that class", async () => {
     await say("menu");
-    await say("1"); // attendance
-    await say("1"); // mark
+    await say("1"); // mark attendance
     await say("1"); // section A
-    await tap("1"); // today
     let out = await say("1"); // subject
-    expect(out).toMatch(/Upload sheet image/);
-    await say("2"); // enter absent students, then change mind and send the photo
+    expect(out).toMatch(/Send its photo/); // then sends the photo instead of typing
     out = (await deliver(payload({ type: "image", image: { id: "media-2", mime_type: "image/jpeg" } }))).map(textOf).join("\n");
     expect(out).not.toMatch(/Which section/);
     expect(out).toMatch(/Read from your photo/);
@@ -164,7 +166,7 @@ describe("marks, records and reports", () => {
   it("creates an assessment, previews marks with rejections, saves accepted ones", async () => {
     await say("2"); // from expired/fresh state: shows menu
     await say("menu");
-    await say("2"); // marks
+    await say("3"); // marks
     await say("1"); // enter
     await say("1"); // section A
     await say("1"); // subject
@@ -180,21 +182,21 @@ describe("marks, records and reports", () => {
 
   it("looks up a student by full USN and by section suffix", async () => {
     await say("menu");
-    await say("3");
+    await say("4");
     expect(await say("1TS26XX002")).toMatch(/Student A2\n1TS26XX002 · Section A/);
-    await say("3");
+    await say("4");
     await say("1"); // section A
     expect(await say("003")).toMatch(/Student A3/);
   });
 
   it("queues an Excel report, generates it and hands n8n a document message", async () => {
     await say("menu");
-    await say("4");
+    await say("5");
     await say("1"); // attendance
     await say("2"); // one section
     await say("1"); // A
     await say("1"); // all subjects
-    expect(await tap("1")).toMatch(/Report request\nType: Attendance report\nFor: Section A/); // all dates
+    expect(await tap("1")).toMatch(/Report request\*\nType: Attendance report\nFor: Section A/); // all dates
     expect(await say("1")).toMatch(/being prepared/);
     expect((await sweep()).reportsQueued).toBe(1);
     expect(await runNextReport()).toMatchObject({ status: "ready" });
