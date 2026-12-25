@@ -104,8 +104,8 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
             )}
             <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void run("subject", async () => { await api("setup/subjects", { body: { code: subject.code.trim(), name: subject.name.trim() } }); setSubject({ code: "", name: "" }); return "Subject added."; }); }}>
               <div className="flex gap-2">
-                <Input aria-label="Subject code" placeholder="Code" value={subject.code} onChange={(e) => setSubject({ ...subject, code: e.target.value })} required maxLength={20} className="w-28" />
-                <Input aria-label="Subject name" placeholder="Subject name" value={subject.name} onChange={(e) => setSubject({ ...subject, name: e.target.value })} required maxLength={120} className="flex-1" />
+                <Input aria-label="Subject code" placeholder="Code" value={subject.code} onChange={(e) => setSubject({ ...subject, code: e.target.value })} required maxLength={20} className="w-24 min-w-0" />
+                <Input aria-label="Subject name" placeholder="Subject name" value={subject.name} onChange={(e) => setSubject({ ...subject, name: e.target.value })} required maxLength={120} className="min-w-0 flex-1" />
               </div>
               <div><Button type="submit" busy={busy === "subject"}>Add subject</Button></div>
             </form>

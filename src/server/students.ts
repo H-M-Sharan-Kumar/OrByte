@@ -92,3 +92,19 @@ export async function dashboard() {
   }).from(auditEvents).leftJoin(students, eq(students.id, auditEvents.studentId)).orderBy(desc(auditEvents.createdAt)).limit(12);
   return { counts, recent };
 }
+
+/** Per-day totals for the last 14 days ending on `end` (YYYY-MM-DD), oldest first. Only conducted classes count. */
+export async function dashboardTrend(end: string) {
+  const rows = await db.execute<{ day: string; classes: number; present: number; marked: number; marks: number }>(sql`
+    select to_char(d, 'YYYY-MM-DD') as day,
+      (select count(*) from ${classSessions} s where s.date = d::date and s.status = 'conducted')::int as classes,
+      (select count(*) from ${attendanceRecords} r join ${classSessions} s on s.id = r.session_id
+         where s.date = d::date and s.status = 'conducted' and r.status = 'present')::int as present,
+      (select count(*) from ${attendanceRecords} r join ${classSessions} s on s.id = r.session_id
+         where s.date = d::date and s.status = 'conducted')::int as marked,
+      (select count(*) from ${markRecords} m where (m.created_at at time zone ${process.env.APP_TIMEZONE || "Asia/Kolkata"})::date = d::date)::int as marks
+    from generate_series(${end}::date - 13, ${end}::date, interval '1 day') d order by d`);
+  const sources = await db.select({ source: classSessions.source, n: sql<number>`count(*)`.mapWith(Number) })
+    .from(classSessions).where(eq(classSessions.status, "conducted")).groupBy(classSessions.source);
+  return { days: rows.rows, sources };
+}

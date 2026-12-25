@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 export default async function LoginPage() {
   if (await currentFaculty()) redirect("/");
   return (
-    <main className="grid min-h-dvh place-items-center bg-side px-4">
-      <div className="w-full max-w-[380px] rounded-[10px] border border-line bg-white p-7">
-        <p className="text-xl font-bold">OrByte</p>
+    <main className="grid min-h-dvh place-items-center px-4">
+      <div className="glass w-full max-w-[400px] rounded-[24px] p-8">
+        <p className="flex items-center gap-2.5 text-xl font-semibold"><span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#5b7cff] to-[#2b46e0] text-[15px] font-bold text-white" aria-hidden>O</span>OrByte</p>
         <p className="mt-1 text-[13px] text-muted">Sign in to your faculty workspace.</p>
         <LoginForm />
       </div>
