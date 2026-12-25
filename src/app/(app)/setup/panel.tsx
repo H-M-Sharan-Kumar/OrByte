@@ -50,7 +50,7 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
       <PageHeader title="Academic Setup" icon={<AppIcon name="setup" size="lg" />} description="Your academic year, sections, subjects and student lists. Everything else builds on these." />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Card title="Academic year">
+        <Card icon="year" title="Academic year">
           <div className="flex flex-col gap-3">
             {setup.years.length === 0 ? <p className="text-[13px] text-muted">No academic year yet.</p> : (
               <ul className="flex flex-col gap-1">{setup.years.map((y) => (
@@ -67,7 +67,7 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
           </div>
         </Card>
 
-        <Card title={`Sections${setup.year ? ` · ${setup.year.label}` : ""}`}>
+        <Card icon="sections" title={`Sections${setup.year ? ` · ${setup.year.label}` : ""}`}>
           <div className="flex flex-col gap-3">
             {!setup.year ? <p className="text-[13px] text-muted">Add an academic year first.</p> : <>
               {setup.sections.length === 0 ? <p className="text-[13px] text-muted">No sections yet.</p> : (
@@ -95,7 +95,7 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
           </div>
         </Card>
 
-        <Card title="Subjects">
+        <Card icon="subjects" title="Subjects">
           <div className="flex flex-col gap-3">
             {setup.subjects.length === 0 ? <p className="text-[13px] text-muted">No subjects yet.</p> : (
               <ul className="flex flex-col gap-1 text-[13px]">{setup.subjects.map((s) => <li key={s.id}><span className="num font-medium">{s.code}</span> {s.name}</li>)}</ul>
@@ -111,7 +111,7 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
         </Card>
       </div>
 
-      <Card title="Subjects taught in each section" pad={false}>
+      <Card icon="link" title="Subjects taught in each section" pad={false}>
         {!setup.sections.length || !setup.subjects.length ? <Empty title="Add sections and subjects first" /> : (
           <div className="overflow-x-auto"><table className="w-full text-[13px]">
             <thead><tr><th className={th}>Section</th>{setup.subjects.map((s) => <th key={s.id} className={`${th} text-center`}>{s.code}</th>)}</tr></thead>
@@ -129,7 +129,7 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
         )}
       </Card>
 
-      <Card title="Student list">
+      <Card icon="students" title="Student list">
         {!setup.sections.length ? <p className="text-[13px] text-muted">Add a section first.</p> : (
           <div className="flex flex-col gap-4">
             <Field label="Section" className="max-w-xs"><Select value={rosterSection} onChange={(e) => { setRosterSection(e.target.value); setRoster(null); }}>

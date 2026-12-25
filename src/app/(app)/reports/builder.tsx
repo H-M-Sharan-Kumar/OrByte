@@ -61,7 +61,7 @@ export function ReportBuilder({ sections, subjects, preset, jobs }: { sections: 
   return (
     <>
       <PageHeader title="Excel Reports" icon={<AppIcon name="reports" size="lg" />} description="The same workbook is delivered here and on WhatsApp: profile, attendance detail and summary, marks, academic summary and report metadata." />
-      <Card title="Build a report">
+      <Card icon="reports" title="Build a report">
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void generate(); }}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <Field label="Report type"><Select value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></Field>
@@ -78,7 +78,7 @@ export function ReportBuilder({ sections, subjects, preset, jobs }: { sections: 
         </form>
       </Card>
 
-      <Card title="Recent reports" pad={false}>
+      <Card icon="history" title="Recent reports" pad={false}>
         {jobs.length === 0 ? <Empty title="No reports yet" /> : (
           <div className="overflow-x-auto"><table className="w-full text-[13px]">
             <thead><tr><th className={th}>File</th><th className={th}>Requested from</th><th className={th}>When</th><th className={th}>Status</th><th className={th}><span className="sr-only">Download</span></th></tr></thead>

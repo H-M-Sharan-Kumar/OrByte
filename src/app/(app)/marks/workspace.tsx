@@ -91,7 +91,7 @@ export function MarksWorkspace({ classes, assessments }: { classes: ClassOpt[]; 
       <PageHeader title="Academic Marks" icon={<AppIcon name="marks" size="lg" />} description="Internal assessments, assignments, practicals and semester examination marks." />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[340px_1fr]">
-        <Card title="Assessments" action={<Button variant="ghost" onClick={() => setCreating((c) => !c)}><Plus className="size-4" aria-hidden />New</Button>}>
+        <Card icon="marks" title="Assessments" action={<Button variant="ghost" onClick={() => setCreating((c) => !c)}><Plus className="size-4" aria-hidden />New</Button>}>
           <div className="flex flex-col gap-4">
             <Field label="Class"><Select value={cls} onChange={(e) => { setCls(e.target.value); setSheet(null); setPreview(null); }}>
               {classes.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</Select></Field>
@@ -123,7 +123,7 @@ export function MarksWorkspace({ classes, assessments }: { classes: ClassOpt[]; 
 
         <div className="flex min-w-0 flex-col gap-6">
           {!sheet ? <Card><Empty title="Choose an assessment">Select one on the left, or create a new one.</Empty></Card> : (
-            <Card title={`${sheet.assessment.name} · out of ${sheet.assessment.maxMarks}${sheet.assessment.date ? ` · ${fmtDate(sheet.assessment.date)}` : ""}`}>
+            <Card icon="edit" title={`${sheet.assessment.name} · out of ${sheet.assessment.maxMarks}${sheet.assessment.date ? ` · ${fmtDate(sheet.assessment.date)}` : ""}`}>
               <div className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-end gap-3">
                   <Field label="Maximum marks"><Input type="number" min="0.5" step="0.5" value={maxEdit} onChange={(e) => setMaxEdit(e.target.value)} className="w-28" /></Field>
@@ -169,7 +169,7 @@ export function MarksWorkspace({ classes, assessments }: { classes: ClassOpt[]; 
           )}
 
           {preview && (
-            <Card title="Preview · nothing is saved yet">
+            <Card icon="preview" title="Preview · nothing is saved yet">
               <div className="flex flex-col gap-4 text-[13px]">
                 <div className="num flex flex-wrap gap-2">
                   <Badge tone="ok">To save {preview.accepted.length - preview.unchanged}</Badge>

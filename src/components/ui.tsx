@@ -1,4 +1,5 @@
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronRight, Info, LayoutGrid, XCircle } from "lucide-react";
+import { AppIcon, type AppIconName } from "./app-icons";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 /** "90 ring with bg" from SVG Spinners (MIT, github.com/n3r4zzurr0/svg-spinners), via iconlibrary.io. */
@@ -32,12 +33,12 @@ export function Button({ variant = "secondary", busy, className, children, disab
   );
 }
 
-export function Card({ title, action, children, className, pad = true }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
+export function Card({ title, icon, action, children, className, pad = true }: { title?: ReactNode; icon?: AppIconName; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
   return (
     <section className={cx("glass rounded-[20px]", className)}>
       {title && (
         <header className="flex items-center justify-between gap-3 px-5 pb-1 pt-4">
-          <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
+          <h2 className="flex items-center gap-2.5 text-[17px] font-semibold tracking-tight">{icon && <AppIcon name={icon} />}{title}</h2>
           {action}
         </header>
       )}
@@ -73,13 +74,13 @@ export function Delta({ value, suffix = "%" }: { value: number | null; suffix?: 
 }
 
 export function Stat({ label, value, icon, hint, delta, spark, color }: {
-  label: string; value: ReactNode; icon?: ReactNode; hint?: ReactNode; delta?: ReactNode; spark?: number[]; color?: string;
+  label: string; value: ReactNode; icon?: AppIconName; hint?: ReactNode; delta?: ReactNode; spark?: number[]; color?: string;
 }) {
   return (
     <div className="glass relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-[20px] p-5">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-medium text-ink-2">{label}</p>
-        {delta ?? (icon && <span className="text-muted [&>svg]:size-4" aria-hidden>{icon}</span>)}
+        <p className="flex items-center gap-2.5 text-[13px] font-medium text-ink-2">{icon && <AppIcon name={icon} size="md" />}{label}</p>
+        {delta}
       </div>
       <div>
         <div className="flex items-end justify-between gap-2">
@@ -125,9 +126,10 @@ export function Notice({ tone, children }: { tone: "ok" | "warn" | "bad" | "info
   );
 }
 
-export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+export function Empty({ title, children, action, icon = "empty" }: { title: string; children?: ReactNode; action?: ReactNode; icon?: AppIconName }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+      <AppIcon name={icon} size="lg" className="mb-1" />
       <p className="text-[15px] font-semibold">{title}</p>
       {children && <p className="max-w-md text-[13px] text-muted">{children}</p>}
       {action && <div className="mt-2">{action}</div>}

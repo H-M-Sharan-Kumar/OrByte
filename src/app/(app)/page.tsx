@@ -1,6 +1,6 @@
 import { AppIcon } from "@/components/app-icons";
 import { ExcelIcon, SourceLabel } from "@/components/brand";
-import { ArrowRight, BookOpenCheck, CalendarCheck, Sparkles, Users } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Badge, Card, Delta, Empty, PageHeader, Stat, buttonClass, td, th } from "@/components/ui";
 import { attendanceStats, listSessions } from "@/server/attendance";
@@ -57,7 +57,7 @@ export default async function Dashboard() {
 
       {schedule.hasTimetable && (
         <section className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[20px] px-5 py-4" aria-label="Today's summary">
-          <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-[#eef1ff] to-[#fbeef5] text-brand" aria-hidden><Sparkles className="size-4" /></span>
+          <AppIcon name="today" size="md" />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-[15px] font-semibold">Today&apos;s summary
               <span className="inline-flex items-center gap-1 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-warn"><span className="size-1.5 animate-pulse rounded-full bg-warn" aria-hidden />Live</span>
@@ -72,13 +72,13 @@ export default async function Dashboard() {
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Stat label="Attendance rate" value={overallRate === null ? "—" : `${overallRate}%`} delta={<Delta value={weekDelta} suffix=" pts" />}
+        <Stat icon="attendance" label="Attendance rate" value={overallRate === null ? "—" : `${overallRate}%`} delta={<Delta value={weekDelta} suffix=" pts" />}
           hint={totalMarked ? <><span className="font-medium text-ok">{totalPresent.toLocaleString("en-IN")}</span> of {totalMarked.toLocaleString("en-IN")} marks present</> : "No attendance yet"}
           spark={rateSpark} color="#22b07d" />
-        <Stat label="Classes recorded" value={counts.sessions.toLocaleString("en-IN")} icon={<CalendarCheck />}
+        <Stat label="Classes recorded" value={counts.sessions.toLocaleString("en-IN")} icon="classes"
           hint={`${thisWeek.classes} in the last 7 days`} spark={days.map((d) => d.classes)} color="#3b5bfd" />
-        <Stat label="Active students" value={counts.students.toLocaleString("en-IN")} icon={<Users />} hint={`${setup.sections.length} section${setup.sections.length === 1 ? "" : "s"}`} />
-        <Stat label="Marks entered" value={counts.marks.toLocaleString("en-IN")} icon={<BookOpenCheck />}
+        <Stat label="Active students" value={counts.students.toLocaleString("en-IN")} icon="students" hint={`${setup.sections.length} section${setup.sections.length === 1 ? "" : "s"}`} />
+        <Stat label="Marks entered" value={counts.marks.toLocaleString("en-IN")} icon="marks"
           hint={`${counts.assessments} assessment${counts.assessments === 1 ? "" : "s"}`} spark={days.map((d) => d.marks)} color="#e0559b" />
       </div>
 
@@ -86,7 +86,7 @@ export default async function Dashboard() {
         <Card>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[13px] font-medium text-ink-2">Attendance by section</p>
+              <p className="flex items-center gap-2.5 text-[13px] font-medium text-ink-2"><AppIcon name="chart" size="md" />Attendance by section</p>
               <p className="num mt-1 flex items-baseline gap-2 text-[34px] font-medium leading-none tracking-tight">
                 {overallRate === null ? "—" : <span>{Math.floor(overallRate)}<span className="text-muted/60">.{overallRate.toFixed(1).split(".")[1]}%</span></span>}
                 <Delta value={weekDelta} suffix=" pts" />
@@ -121,7 +121,7 @@ export default async function Dashboard() {
           )}
         </Card>
 
-        <Card title="Today's classes" pad={false} action={<Link className={buttonClass("secondary")} href="/timetable">See all</Link>}>
+        <Card icon="clock" title="Today's classes" pad={false} action={<Link className={buttonClass("secondary")} href="/timetable">See all</Link>}>
           {!schedule.hasTimetable ? <Empty title="No timetable published">Import the section timetables from the Timetable page.</Empty>
             : schedule.periods.length === 0 ? <Empty title="No classes scheduled today" /> : (
             <ul className="flex max-h-[23rem] flex-col gap-1 overflow-y-auto px-3 pb-2 pt-2">
@@ -173,7 +173,7 @@ export default async function Dashboard() {
           )}
         </Card>
 
-        <Card title="Recent activity" pad={false}>
+        <Card icon="activity" title="Recent activity" pad={false}>
           {recent.length === 0 ? <Empty title="Nothing yet" /> : (
             <ul className="flex flex-col px-5 pb-3 pt-2">
               {recent.slice(0, 6).map((e) => (
@@ -215,7 +215,7 @@ export default async function Dashboard() {
         </section>
       </div>
 
-      <Card title="Recent classes" pad={false} action={<Link className={buttonClass("secondary")} href="/attendance">View all</Link>}>
+      <Card icon="history" title="Recent classes" pad={false} action={<Link className={buttonClass("secondary")} href="/attendance">View all</Link>}>
         {sessions.length === 0 ? <Empty title="No classes recorded yet" /> : (
           <div className="overflow-x-auto px-1">
             <table className="w-full text-[13px]">

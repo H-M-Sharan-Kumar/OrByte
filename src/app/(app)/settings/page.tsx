@@ -31,7 +31,7 @@ export default async function SettingsPage() {
     <>
       <PageHeader title="Settings" icon={<AppIcon name="settings" size="lg" />} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card title="Your account">
+        <Card icon="account" title="Your account">
           <dl className="grid grid-cols-[140px_1fr] gap-y-2 text-[13px]">
             <dt className="text-muted">Name</dt><dd>{me.name}</dd>
             <dt className="text-muted">Email</dt><dd>{me.email}</dd>
@@ -39,10 +39,10 @@ export default async function SettingsPage() {
           </dl>
           <p className="mt-3 text-xs text-muted">Only this WhatsApp number can use the OrByte assistant. Messages from any other number are ignored.</p>
         </Card>
-        <Card title="Change password"><PasswordForm /></Card>
+        <Card icon="password" title="Change password"><PasswordForm /></Card>
       </div>
 
-      <Card title="Integrations" pad={false}>
+      <Card icon="plug" title="Integrations" pad={false}>
         <ul className="divide-y divide-line">{checks.map(([label, ok, help, logo]) => (
           <li key={label} className="flex items-center justify-between gap-4 px-5 py-3 text-[13px]">
             <div className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-side"><BrandLogo name={logo} className="size-5" /></span><div><p className="font-medium">{label}</p><p className="text-xs text-muted">{help}</p></div></div>
@@ -54,7 +54,7 @@ export default async function SettingsPage() {
         </p>
       </Card>
 
-      <Card title="Recent integration problems" pad={false}>
+      <Card icon="alert" title="Recent integration problems" pad={false}>
         {errors.length === 0 ? <Empty title="No problems recorded" /> : (
           <div className="overflow-x-auto"><table className="w-full text-[13px]">
             <thead><tr><th className={th}>When</th><th className={th}>Where</th><th className={th}>Message</th></tr></thead>

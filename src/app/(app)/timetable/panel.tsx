@@ -130,7 +130,7 @@ export function TimetablePanel(props: { today: string; sections: { id: string; n
               ))}
             </div>
           )}
-          <Card title={by === "staff" && wf.staff ? `${wf.staff} · week of ${fmtDate(week.date)}` : `Week of ${fmtDate(week.date)}`} pad={false}
+          <Card icon="timetable" title={by === "staff" && wf.staff ? `${wf.staff} · week of ${fmtDate(week.date)}` : `Week of ${fmtDate(week.date)}`} pad={false}
             action={by === "section" && wf.sectionId ? <span className="max-w-[50%] truncate text-xs text-muted">{week.versions.find((v) => v.sectionId === wf.sectionId)?.room}</span> : undefined}>
             {week.entries.length === 0 ? (
               week.versions.length > 0 ? (
@@ -157,7 +157,7 @@ export function TimetablePanel(props: { today: string; sections: { id: string; n
             )}
           </Card>
           {flagged.length > 0 && (
-            <Card title={`Needs verification against the printed timetable (${flagged.length})`}>
+            <Card icon="verify" title={`Needs verification against the printed timetable (${flagged.length})`}>
               <ul className="flex flex-col divide-y divide-line">{flagged.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-start justify-between gap-3 py-2.5 text-[13px] first:pt-0 last:pb-0">
                   <div className="min-w-0 flex-1">
@@ -238,7 +238,7 @@ function DayList({ day, busy, today, onStatus }: {
   if (!day.hasTimetable) return <Card><Empty title="No timetable in effect on this date">Publish a timetable first, or record the class from Attendance.</Empty></Card>;
   if (!day.periods.length) return <Card><Empty title={`Nothing scheduled on ${fmtDate(day.date)}`}>No periods are printed for this day.</Empty></Card>;
   return (
-    <Card title={`${DAYS[(new Date(`${day.date}T00:00:00Z`).getUTCDay() + 6) % 7]}, ${fmtDate(day.date)}`} pad={false} action={<Legend states={["scheduled", "conducted", "cancelled", "rescheduled", "holiday"]} />}>
+    <Card icon="clock" title={`${DAYS[(new Date(`${day.date}T00:00:00Z`).getUTCDay() + 6) % 7]}, ${fmtDate(day.date)}`} pad={false} action={<Legend states={["scheduled", "conducted", "cancelled", "rescheduled", "holiday"]} />}>
       <div className="overflow-x-auto">
         <table className="w-full text-[13px]">
           <thead><tr><th className={th}>Time</th><th className={th}>Section</th><th className={th}>Period</th><th className={th}>What happened</th><th className={th}><span className="sr-only">Actions</span></th></tr></thead>
@@ -285,7 +285,7 @@ function Versions({ versions, sections, today, busy, run, refresh }: { versions:
 
   return (
     <>
-      <Card title="Versions" pad={false}>
+      <Card icon="versions" title="Versions" pad={false}>
         {versions.length === 0 ? <Empty title="No timetable yet">Import the printed timetable below, or start a draft by hand.</Empty> : (
           <div className="overflow-x-auto">
             <table className="w-full text-[13px]">
@@ -320,7 +320,7 @@ function Versions({ versions, sections, today, busy, run, refresh }: { versions:
 
       {editing && <DraftEditor key={editing} id={editing} busy={busy} run={run} refresh={refresh} />}
 
-      <Card title="Start an empty draft">
+      <Card icon="draft" title="Start an empty draft">
         <form className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); void run("draft", async () => { const d = await api<{ id: string }>("timetable/drafts", { body: newDraft }); await refresh(); setEditing(d.id); return "Draft created."; }); }}>
           <Field label="Section"><Select value={newDraft.sectionId} onChange={(e) => setNewDraft({ ...newDraft, sectionId: e.target.value })} required>
             {sections.map((s) => <option key={s.id} value={s.id}>Section {s.name}</option>)}</Select></Field>
@@ -329,7 +329,7 @@ function Versions({ versions, sections, today, busy, run, refresh }: { versions:
         </form>
       </Card>
 
-      <Card title="Import a printed timetable">
+      <Card icon="import" title="Import a printed timetable">
         <div className="flex flex-col gap-4">
           <p className="text-[13px] text-muted">Paste the Markdown transcription (sections, time columns and the staff table), or choose the .md file. You see exactly what will be created before anything is saved.</p>
           <label className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-[13px] hover:bg-side">
@@ -423,7 +423,7 @@ function DraftEditor({ id, busy, run, refresh }: { id: string; busy: string; run
     return "Draft saved. Publish it when it is ready.";
   });
   return (
-    <Card title={`Editing draft · Section ${meta?.sectionName ?? ""}`}>
+    <Card icon="edit" title={`Editing draft · Section ${meta?.sectionName ?? ""}`}>
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field label="Semester"><Input value={meta?.semester ?? ""} onChange={(e) => setMeta(meta && { ...meta, semester: e.target.value })} maxLength={20} /></Field>
@@ -460,7 +460,7 @@ function DraftEditor({ id, busy, run, refresh }: { id: string; busy: string; run
 function Holidays({ holidays, sections, busy, run, refresh }: { holidays: Holiday[]; sections: { id: string; name: string }[]; busy: string; run: Runner; refresh: () => Promise<void> }) {
   const [form, setForm] = useState({ date: "", sectionId: "", label: "" });
   return (
-    <Card title="Holidays and days without classes">
+    <Card icon="holiday" title="Holidays and days without classes">
       <div className="flex flex-col gap-4">
         <p className="text-[13px] text-muted">Periods on these dates show as holidays. Nothing is recorded automatically; you can still record a class if it was held.</p>
         <form className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_1fr_2fr_auto] md:items-end" onSubmit={(e) => { e.preventDefault(); void run("hol", async () => { await api("holidays", { body: { ...form, sectionId: form.sectionId || null } }); setForm({ date: "", sectionId: "", label: "" }); await refresh(); return "Holiday added."; }); }}>

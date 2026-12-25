@@ -31,7 +31,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         ))}
       </div>
 
-      <Card title="Attendance by subject" pad={false}>
+      <Card icon="chart" title="Attendance by subject" pad={false}>
         {attendance.subjects.length === 0 ? <Empty title="No classes recorded for this section yet" /> : (
           <div className="overflow-x-auto"><table className="w-full text-[13px]">
             <thead><tr><th className={th}>Subject</th><th className={`${th} text-right`}>Conducted</th><th className={`${th} text-right`}>Present</th><th className={`${th} text-right`}>Absent</th><th className={`${th} text-right`}>Unmarked</th><th className={`${th} text-right`}>Percentage</th></tr></thead>
@@ -44,7 +44,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         <p className="px-5 py-3 text-xs text-muted">Percentage = present ÷ (present + absent). Cancelled classes are excluded; unmarked classes are not counted as absent.</p>
       </Card>
 
-      <Card title="Assessment marks" pad={false}>
+      <Card icon="marks" title="Assessment marks" pad={false}>
         {p.marks.length === 0 ? <Empty title="No assessments for this section yet" /> : (
           <div className="overflow-x-auto"><table className="w-full text-[13px]">
             <thead><tr><th className={th}>Subject</th><th className={th}>Assessment</th><th className={th}>Category</th><th className={`${th} text-right`}>Score</th><th className={`${th} text-right`}>Percentage</th></tr></thead>
@@ -58,7 +58,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
       </Card>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card title="Class-by-class attendance" pad={false}>
+        <Card icon="classes" title="Class-by-class attendance" pad={false}>
           {p.sessions.length === 0 ? <Empty title="No classes recorded" /> : (
             <div className="max-h-[480px] overflow-auto"><table className="w-full text-[13px]">
               <thead className="sticky top-0"><tr><th className={th}>Date</th><th className={th}>Subject</th><th className={th}>Status</th></tr></thead>
@@ -69,7 +69,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               </tbody></table></div>
           )}
         </Card>
-        <Card title="Correction history" pad={false}>
+        <Card icon="history" title="Correction history" pad={false}>
           {p.history.length === 0 ? <Empty title="No changes recorded" /> : (
             <ul className="max-h-[480px] divide-y divide-line overflow-auto">{p.history.map((h) => (
               <li key={h.id} className="px-5 py-3 text-[13px]">

@@ -1,7 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/app-icons";
-import { Camera, Check, ListChecks, Type, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -172,7 +172,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
     <>
       <PageHeader title="Attendance" icon={<AppIcon name="attendance" size="lg" />} description="Record a class, correct a saved one, or read a photo of the attendance sheet." />
 
-      <Card title="Record a class">
+      <Card icon="record" title="Record a class">
         {(() => {
           const rows = (scheduled ?? []).flatMap((p) => p.options.filter((o) => o.sectionSubjectId).map((o) => ({ p, o })));
           const secs = [...new Set(rows.map((r) => r.p.sectionName))].sort();
@@ -230,10 +230,10 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
         </div>
 
         <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4" role="tablist" aria-label="Entry method">
-          {([["list", "Mark each student", ListChecks], ["text", "Type USNs", Type], ["photo", "Upload sheet photo", Camera]] as const).map(([m, label, Icon]) => (
+          {([["list", "Mark each student", "record"], ["text", "Type USNs", "edit"], ["photo", "Upload sheet photo", "photo"]] as const).map(([m, label, icon]) => (
             <button key={m} role="tab" aria-selected={mode === m} onClick={() => { setMode(m); reset(); if (m === "list" && !sheet) void loadSheet(); }}
               className={cx("inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px]", mode === m ? "border-ink bg-ink text-white" : "border-line hover:bg-side")}>
-              <Icon className="size-4" aria-hidden />{label}
+              <AppIcon name={icon} size="xs" />{label}
             </button>
           ))}
         </div>
@@ -321,7 +321,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
             <div className="flex flex-col gap-3">
               {!visionReady && <Notice tone="warn">Photo reading is not configured on this server (set GEMINI_API_KEY or ANTHROPIC_API_KEY). You can still upload: the photo is kept and you enter the attendance by hand.</Notice>}
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[10px] border border-dashed border-line px-6 py-10 text-center hover:bg-side">
-                <Camera className="size-6 text-muted" aria-hidden />
+                <AppIcon name="photo" size="lg" />
                 <span className="text-[13px] font-medium">{busy === "photo" ? "Reading the photo…" : "Choose a JPEG, PNG or WebP photo"}</span>
                 <span className="text-xs text-muted">Up to 10 MB. The original photo is stored unchanged.</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={!!busy}
@@ -333,7 +333,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
       </Card>
 
       {preview && (
-        <Card title="Preview · nothing is saved yet">
+        <Card icon="preview" title="Preview · nothing is saved yet">
           <div className="flex flex-col gap-4">
             <p className="text-[13px]"><span className="font-semibold">Section {preview.class.sectionName} · {preview.class.subjectCode} {preview.class.subjectName}</span> · {fmtDate(preview.class.date)}{preview.class.slot && ` (${preview.class.slot})`}</p>
             <div className="num flex flex-wrap gap-2">
@@ -373,7 +373,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
         </Card>
       )}
 
-      <Card title="Recorded classes" pad={false} action={
+      <Card icon="history" title="Recorded classes" pad={false} action={
         <Select aria-label="Filter by class" value={filter} onChange={(e) => setFilter(e.target.value)} className="max-w-64">
           <option value="">All classes</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </Select>}>
