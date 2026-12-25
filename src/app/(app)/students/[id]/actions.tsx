@@ -3,23 +3,23 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, Input, Notice } from "@/components/ui";
-import { api, errorText } from "@/lib/client";
+import { notify } from "@/components/toaster";
+import { Button, Input } from "@/components/ui";
+import { api } from "@/lib/client";
 
 export function StudentActions({ id, name, active }: { id: string; name: string; active: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(name);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   async function save(patch: { name?: string; active?: boolean }) {
-    setBusy(true); setError("");
-    try { await api(`students/${id}`, { method: "PATCH", body: patch }); setEditing(false); router.refresh(); }
-    catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+    setBusy(true);
+    try { await api(`students/${id}`, { method: "PATCH", body: patch }); setEditing(false); router.refresh();
+      notify.ok(patch.name ? "Name updated" : patch.active ? "Student reactivated" : "Student marked inactive"); }
+    catch (e) { notify.fail(e); } finally { setBusy(false); }
   }
   return (
     <div className="flex flex-col items-end gap-2">
-      {error && <Notice tone="bad">{error}</Notice>}
       {editing ? (
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void save({ name: value.trim() }); }}>
           <Input aria-label="Student name" value={value} maxLength={120} onChange={(e) => setValue(e.target.value)} required />

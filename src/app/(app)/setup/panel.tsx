@@ -4,7 +4,8 @@ import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, Empty, Field, Input, Notice, PageHeader, Select, Textarea, td, th } from "@/components/ui";
-import { api, errorText } from "@/lib/client";
+import { api } from "@/lib/client";
+import { notify } from "@/components/toaster";
 
 type SetupData = {
   years: { id: string; label: string; isCurrent: boolean }[];
@@ -18,8 +19,6 @@ type RosterPreview = { section: { name: string }; add: Row[]; update: (Row & { f
 export function SetupPanel({ setup }: { setup: SetupData }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
   const [yearLabel, setYearLabel] = useState("");
   const [sectionName, setSectionName] = useState("");
   const [subject, setSubject] = useState({ code: "", name: "" });
@@ -28,8 +27,8 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
   const [roster, setRoster] = useState<{ rows: Row[]; preview: RosterPreview } | null>(null);
 
   async function run(label: string, fn: () => Promise<string | void>) {
-    setBusy(label); setError(""); setDone("");
-    try { const msg = await fn(); if (msg) setDone(msg); router.refresh(); } catch (e) { setError(errorText(e)); } finally { setBusy(""); }
+    setBusy(label);
+    try { const msg = await fn(); if (msg) notify.done(msg); router.refresh(); } catch (e) { notify.fail(e); } finally { setBusy(""); }
   }
 
   const rosterParse = (file?: File) => run("parse", async () => {
@@ -48,8 +47,6 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
   return (
     <>
       <PageHeader title="Academic Setup" description="Your academic year, sections, subjects and student lists. Everything else builds on these." />
-      {error && <Notice tone="bad">{error}</Notice>}
-      {done && <Notice tone="ok">{done}</Notice>}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card title="Academic year">
@@ -81,7 +78,7 @@ export function SetupPanel({ setup }: { setup: SetupData }) {
                       const v = prompt("USN suffix range for this section, e.g. 001-065, or 207- for 207 onwards. Leave empty to clear.", s.usnFrom === null ? "" : `${s.usnFrom}-${s.usnTo ?? ""}`);
                       if (v === null) return;
                       const m = v.trim().match(/^(\d{1,3})\s*-\s*(\d{1,3})?$/);
-                      if (v.trim() && !m) { setError("Write the range as 001-065, or 207- for no upper end."); return; }
+                      if (v.trim() && !m) { notify.warn("Range not saved", "Write the range as 001-065, or 207- for no upper end."); return; }
                       void run(`r${s.id}`, async () => { await api(`setup/sections/${s.id}/range`, { method: "PATCH", body: { usnFrom: m ? Number(m[1]) : null, usnTo: m?.[2] ? Number(m[2]) : null } }); return "USN range saved."; });
                     }}>USN range</Button>
                     <Button variant="ghost" onClick={() => { const name = prompt("New section name", s.name); if (name && name.trim() !== s.name) void run(`s${s.id}`, async () => { await api(`setup/sections/${s.id}`, { method: "PATCH", body: { name: name.trim() } }); return "Section renamed."; }); }}>Rename</Button>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Empty, Field, Input, Notice, PageHeader, Select, Textarea, cx, td, th } from "@/components/ui";
 import { api, errorText, fmtDate } from "@/lib/client";
+import { notify } from "@/components/toaster";
 import { Legend, StatusPill, subjectColor } from "@/components/status";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -48,8 +49,6 @@ export function TimetablePanel(props: { today: string; sections: { id: string; n
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("week");
   const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
   const [week, setWeek] = useState(props.week);
   // One section at a time keeps the week readable; "All sections" stays available.
   useEffect(() => { if (props.sections[0]) void loadWeek(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,8 +68,8 @@ export function TimetablePanel(props: { today: string; sections: { id: string; n
   const [df, setDf] = useState({ date: props.today, sectionId: "" });
 
   async function run(label: string, fn: () => Promise<string | void>) {
-    setBusy(label); setError(""); setDone("");
-    try { const m = await fn(); if (m) setDone(m); } catch (e) { setError(errorText(e)); } finally { setBusy(""); }
+    setBusy(label);
+    try { const m = await fn(); if (m) notify.done(m); } catch (e) { notify.fail(e); } finally { setBusy(""); }
   }
   const qs = (o: Record<string, string>) => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
   const loadWeek = (f = wf) => run("week", async () => { setWeek(await api<Week>(`timetable/week?${qs(f)}`)); });
@@ -85,12 +84,10 @@ export function TimetablePanel(props: { today: string; sections: { id: string; n
       <PageHeader title="Timetable" description="Each section's published schedule. A scheduled period is never counted as a class until you record it." />
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Timetable views">
         {tabs.map(([t, label]) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => { setTab(t); setError(""); setDone(""); }}
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className={cx("rounded-lg border px-3 py-1.5 text-[13px]", tab === t ? "border-ink bg-ink text-white" : "border-line bg-white hover:bg-side")}>{label}</button>
         ))}
       </div>
-      {error && <Notice tone="bad">{error}</Notice>}
-      {done && <Notice tone="ok">{done}</Notice>}
 
       {tab === "week" && (
         <>

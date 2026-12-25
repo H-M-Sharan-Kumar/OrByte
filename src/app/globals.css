@@ -41,3 +41,20 @@ body { font-size: 14px; -webkit-font-smoothing: antialiased; letter-spacing: -0.
 @utility hatch {
   background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.28) 0 2px, transparent 2px 7px);
 }
+
+/* goey-toast in OrByte's palette and font. */
+.gooey-wrapper {
+  --gooey-fill: #ffffff;
+  --gooey-border: var(--color-line);
+  --gooey-border-width: 1px;
+  --gooey-title-text: var(--color-ink);
+  --gooey-description: var(--color-muted);
+  --gooey-title-success: var(--color-ok);
+  --gooey-title-error: var(--color-bad);
+  --gooey-title-warning: var(--color-warn);
+  --gooey-title-info: var(--color-brand);
+  --gooey-progress-track: rgb(22 24 29 / 0.06);
+  --gooey-progress-info: var(--color-brand);
+  --gooey-action-info-bg: var(--color-brand);
+  font-family: var(--font-inter), system-ui, sans-serif;
+}

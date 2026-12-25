@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge, Button, Card, Empty, Field, Input, Notice, PageHeader, Select, Textarea, cx, td, th } from "@/components/ui";
-import { api, errorText, fmtDate } from "@/lib/client";
+import { api, fmtDate } from "@/lib/client";
+import { notify } from "@/components/toaster";
 import { CATEGORY_OPTIONS } from "@/lib/labels";
 
 type ClassOpt = { id: string; label: string };
@@ -30,15 +31,13 @@ export function MarksWorkspace({ classes, assessments }: { classes: ClassOpt[]; 
   const [maxEdit, setMaxEdit] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [done, setDone] = useState("");
 
   async function run(label: string, fn: () => Promise<void>) {
-    setBusy(label); setError("");
-    try { await fn(); } catch (e) { setError(errorText(e)); } finally { setBusy(""); }
+    setBusy(label);
+    try { await fn(); } catch (e) { notify.fail(e); } finally { setBusy(""); }
   }
   const open = (id: string) => run("open", async () => {
-    setPreview(null); setDone("");
+    setPreview(null);
     const s = await api<Sheet>(`marks/assessments/${id}`);
     setSheet(s); setMaxEdit(String(s.assessment.maxMarks));
     setInputs(Object.fromEntries(s.students.map((r) => [r.id, r.score === null ? "" : String(r.score)])));
@@ -48,6 +47,7 @@ export function MarksWorkspace({ classes, assessments }: { classes: ClassOpt[]; 
     const a = await api<{ id: string }>("marks/assessments", { body: {
       sectionSubjectId: cls, category: form.category, name: form.name.trim() || undefined, maxMarks: Number(form.maxMarks), date: form.date || null,
     } });
+    notify.ok("Assessment created");
     setCreating(false); setForm({ category: "ia1", name: "", maxMarks: "", date: "" });
     router.refresh();
     await open(a.id);
@@ -57,18 +57,16 @@ export function MarksWorkspace({ classes, assessments }: { classes: ClassOpt[]; 
     if (!sheet) return;
     const rows = sheet.students.filter((s) => inputs[s.id]?.trim() && inputs[s.id].trim() !== (s.score === null ? "" : String(s.score)))
       .map((s) => ({ token: s.usn, score: inputs[s.id].trim() }));
-    setDone("");
     setPreview(await api<Preview>("marks/preview", { body: { assessmentId: sheet.assessment.id, rows } }));
   });
   const reviewText = () => run("preview", async () => {
     if (!sheet) return;
-    setDone("");
     setPreview(await api<Preview>("marks/preview", { body: { assessmentId: sheet.assessment.id, text } }));
   });
   const confirm = () => run("confirm", async () => {
     if (!preview?.operationId || !sheet) return;
     const r = await api<{ saved: number; corrected: number }>(`operations/${preview.operationId}/confirm`, { method: "POST" });
-    setDone(`Saved ${r.saved} marks${r.corrected ? `, ${r.corrected} corrected` : ""}.`);
+    notify.ok("Marks saved", `${r.saved} saved${r.corrected ? `, ${r.corrected} corrected` : ""}.`);
     setPreview(null); setText("");
     router.refresh();
     await open(sheet.assessment.id);
@@ -76,7 +74,7 @@ export function MarksWorkspace({ classes, assessments }: { classes: ClassOpt[]; 
   const saveMax = () => run("max", async () => {
     if (!sheet) return;
     await api(`marks/assessments/${sheet.assessment.id}`, { method: "PATCH", body: { maxMarks: Number(maxEdit) } });
-    setDone("Maximum marks updated.");
+    notify.ok("Maximum marks updated");
     router.refresh();
     await open(sheet.assessment.id);
   });
@@ -90,8 +88,6 @@ export function MarksWorkspace({ classes, assessments }: { classes: ClassOpt[]; 
   return (
     <>
       <PageHeader title="Academic Marks" description="Internal assessments, assignments, practicals and semester examination marks." />
-      {error && <Notice tone="bad">{error}</Notice>}
-      {done && <Notice tone="ok">{done}</Notice>}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[340px_1fr]">
         <Card title="Assessments" action={<Button variant="ghost" onClick={() => setCreating((c) => !c)}><Plus className="size-4" aria-hidden />New</Button>}>

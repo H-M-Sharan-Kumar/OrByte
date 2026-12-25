@@ -3,8 +3,10 @@
 import { Download, FileSpreadsheet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Badge, Button, Card, Empty, Field, Input, Notice, PageHeader, Select, td, th } from "@/components/ui";
-import { api, errorText } from "@/lib/client";
+import { Badge, Button, Card, Empty, Field, Input, PageHeader, Select, td, th } from "@/components/ui";
+import { gooeyToast } from "goey-toast";
+import { notify } from "@/components/toaster";
+import { api } from "@/lib/client";
 import { SOURCE_LABEL } from "@/lib/labels";
 
 type Opt = { id: string; name?: string; label?: string };
@@ -23,8 +25,6 @@ export function ReportBuilder({ sections, subjects, preset, jobs }: { sections: 
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [ready, setReady] = useState<{ id: string; filename: string } | null>(null);
 
   useEffect(() => {
     if (scope !== "student" || !sectionId) return;
@@ -33,12 +33,12 @@ export function ReportBuilder({ sections, subjects, preset, jobs }: { sections: 
       if (!live) return;
       setStudents(list);
       setStudentId((cur) => (list.some((s) => s.id === cur) ? cur : list[0]?.id ?? ""));
-    }).catch((e) => live && setError(errorText(e)));
+    }).catch((e) => live && notify.fail(e, "Could not load students"));
     return () => { live = false; };
   }, [scope, sectionId]);
 
   async function generate() {
-    setBusy(true); setError(""); setReady(null);
+    setBusy(true);
     try {
       const r = await api<{ id: string; filename: string }>("reports", { body: {
         type, scope,
@@ -46,10 +46,11 @@ export function ReportBuilder({ sections, subjects, preset, jobs }: { sections: 
         studentId: scope === "student" ? studentId : undefined,
         subjectId: subjectId || undefined, from: from || undefined, to: to || undefined,
       } });
-      setReady(r);
-      window.location.href = `/api/v1/reports/${r.id}/file`;
+      const file = `/api/v1/reports/${r.id}/file`;
+      window.location.href = file;
+      gooeyToast.success("Report ready", { description: r.filename, action: { label: "Download again", onClick: () => { window.location.href = file; } } });
       router.refresh();
-    } catch (e) { setError(errorText(e)); } finally { setBusy(false); }
+    } catch (e) { notify.fail(e, "Report not created"); } finally { setBusy(false); }
   }
 
   if (!sections.length) {
@@ -72,8 +73,6 @@ export function ReportBuilder({ sections, subjects, preset, jobs }: { sections: 
             <Field label="From (optional)"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
             <Field label="To (optional)"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           </div>
-          {error && <Notice tone="bad">{error}</Notice>}
-          {ready && <Notice tone="ok">Report ready: {ready.filename}. If the download did not start, <a className="underline" href={`/api/v1/reports/${ready.id}/file`}>download it here</a>.</Notice>}
           <div><Button variant="primary" type="submit" busy={busy} disabled={scope === "student" && !studentId}><FileSpreadsheet className="size-4" aria-hidden />Generate and download</Button></div>
         </form>
       </Card>

@@ -5,9 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Empty, Field, Input, Notice, PageHeader, Select, Textarea, cx, td, th } from "@/components/ui";
-import { api, errorText, fmtDate } from "@/lib/client";
+import { api, fmtDate } from "@/lib/client";
 import { SOURCE_LABEL } from "@/lib/labels";
 import { StatusPill, subjectColor } from "@/components/status";
+import { notify } from "@/components/toaster";
 
 type ClassOpt = { id: string; sectionId: string; label: string; students: number };
 type Session = { id: string; date: string; slot: string; status: string; source: string; sectionSubjectId: string; sectionName: string; subjectCode: string; present: number; absent: number; unmarked: number; corrected: number };
@@ -48,11 +49,10 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [done, setDone] = useState("");
   const [filter, setFilter] = useState("");
 
   const key = { sectionSubjectId: cls, date, slot: entry ? `${entry.start}-${entry.end}` : slot.trim() || undefined, timetableEntryId: entry?.entryId };
-  const reset = () => { setPreview(null); setDone(""); setError(""); };
+  const reset = () => { setPreview(null); setError(""); };
 
   // The timetable proposes the classes for the chosen date; nothing is recorded until the faculty saves.
   useEffect(() => {
@@ -80,7 +80,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
 
   async function run<T>(label: string, fn: () => Promise<T>) {
     setBusy(label); setError("");
-    try { return await fn(); } catch (e) { setError(errorText(e)); } finally { setBusy(""); }
+    try { return await fn(); } catch (e) { notify.fail(e); } finally { setBusy(""); }
   }
 
   const loadSheet = (k: { sectionSubjectId: string; date: string; slot?: string; timetableEntryId?: string } = key) => run("sheet", async () => {
@@ -93,7 +93,6 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
 
   async function requestPreview(body: Record<string, unknown>) {
     await run("preview", async () => {
-      setDone("");
       setPreview(await api<Preview>("attendance/preview", { body: { ...key, ...body } }));
     });
   }
@@ -126,6 +125,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
       setPresentText(r.tokens.present.join(", "));
       setAbsentText(r.tokens.absent.join(", "));
       setMode("text");
+      notify.info("Photo read", "Check every entry against the sheet before you save.");
     });
   }
 
@@ -135,7 +135,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
       const r = await api<{ saved: number; corrected: number; present: number; absent: number; total: number; label: string }>(`operations/${preview.operationId}/confirm`, { method: "POST" });
       setPreview(null); setMedia(null); setPresentText(""); setAbsentText(""); setUnlisted("ask");
       if (sheet) await loadSheet();
-      setDone(`Saved. ${r.label}. Present ${r.present} · Absent ${r.absent} of ${r.total}.${r.corrected ? ` ${r.corrected} corrected.` : ""}`);
+      notify.ok("Attendance saved", `${r.label}. Present ${r.present} · Absent ${r.absent} of ${r.total}.${r.corrected ? ` ${r.corrected} corrected.` : ""}`);
       router.refresh();
     });
   }
@@ -152,7 +152,9 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
     await run("status", async () => {
       await api("attendance/status", { body: { ...key, status, rescheduledTo } });
       await loadSheet();
-      setDone(status === "cancelled" ? "Class marked as cancelled. It no longer counts towards percentages." : status === "rescheduled" ? `Class marked as rescheduled to ${rescheduledTo}. It no longer counts on this date.` : "Class restored.");
+      if (status === "cancelled") notify.ok("Class cancelled", "It no longer counts towards percentages.");
+      else if (status === "rescheduled") notify.ok("Class rescheduled", `Moved to ${rescheduledTo}. It no longer counts on this date.`);
+      else notify.ok("Class restored");
       router.refresh();
     });
   }
@@ -237,7 +239,6 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
 
         <div className="mt-4 flex flex-col gap-4">
           {error && <Notice tone="bad">{error}</Notice>}
-          {done && <Notice tone="ok">{done}</Notice>}
 
           {mode === "list" && (sheet ? (
             <>

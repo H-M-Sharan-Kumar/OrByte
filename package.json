@@ -4,7 +4,9 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -22,7 +24,9 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "drizzle-orm": "^0.45.4",
     "exceljs": "^4.4.0",
+    "goey-toast": "^1.0.0",
     "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
     "next": "^16.5.3",
     "pg": "^8.23.1",
     "react": "^19.3.1",
