@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "orbyte-dev", "runtimeExecutable": "npx", "runtimeArgs": ["next", "dev", "-p", "3100"], "port": 3100 }
+  ]
+}
