@@ -160,23 +160,16 @@ describe("timetable and attendance", () => {
     expect(p.issues.some((i) => /holiday/.test(i.message) && !i.blocking)).toBe(true);
   });
 
-  it("WhatsApp proposes the section's timetable classes; picking one goes straight to entry, Class not held asks", async () => {
+  it("WhatsApp does not guess the class from the timetable: subject and date go straight to entry; Class not held asks", async () => {
     await imported();
     const me = { id: w.me.id, name: w.me.name };
-    const rows = (o: { messages: { kind: string }[] }) => o.messages.map((m) => ("options" in m ? (m.options as { title: string; description?: string }[]).map((x) => `${x.title} ${x.description ?? ""}`).join("\n") : "")).join("\n");
-    let out = await respond(me, { step: "awaiting_session", data: { flow: "mark", sectionId: w.sectionA.id } }, { text: "07-12-2026" });
-    expect(out.step).toBe("awaiting_class");
-    expect(rows(out)).toMatch(/🕘 09:00–09:50 · TST101 /);
-    expect(rows(out)).toMatch(/ A1 🕘 09:50–12:25 · TST102L /);
-    expect(rows(out)).toMatch(/Another subject/);
-    const picked = await respond(me, { step: out.step, data: out.data }, { text: "1" });
-    expect(picked.step).toBe("awaiting_input"); // picking the class means it was held
+    const picked = await respond(me, { step: "awaiting_session", data: { flow: "mark", sectionId: w.sectionA.id, sectionSubjectId: w.ssA.id } }, { text: "07-12-2026" });
+    expect(picked.step).toBe("awaiting_input");
 
-    out = await respond(me, { step: "awaiting_session", data: { flow: "status", sectionId: w.sectionA.id } }, { text: "07-12-2026" });
-    out = await respond(me, { step: out.step, data: out.data }, { text: "1" });
+    const out = await respond(me, { step: "awaiting_session", data: { flow: "status", sectionId: w.sectionA.id, sectionSubjectId: w.ssA.id } }, { text: "07-12-2026" });
     expect(out.step).toBe("awaiting_held");
     const cancelled = await respond(me, { step: out.step, data: out.data }, { text: "2" });
     expect(cancelled.messages.map((m) => ("text" in m ? m.text : "")).join("\n")).toMatch(/was cancelled/);
-    expect((await db.select().from(classSessions))[0]).toMatchObject({ status: "cancelled", slot: "09:00-09:50" });
+    expect((await db.select().from(classSessions))[0]).toMatchObject({ status: "cancelled" });
   });
 });

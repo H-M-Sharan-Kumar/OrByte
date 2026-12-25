@@ -84,11 +84,12 @@ describe("whatsapp gateway", () => {
 });
 
 describe("attendance by text", () => {
-  it("marks today's class in a few taps: absentees in one message, everyone else present, saved only on Save", async () => {
+  it("section, subject and date are chosen; absentees in one message, everyone else present, saved only on Save", async () => {
     await say("hi");
     await say("1"); // ✅ Mark attendance
-    await say("1"); // section A (no timetable in this fixture, so the subject is asked)
-    expect(await say("1")).toMatch(/Send the \*absent\* students/); // subject -> one entry message
+    await say("1"); // section A
+    expect(await say("1")).toMatch(/Which date/); // subject
+    expect(await tap("1")).toMatch(/Send the \*absent\* students/); // today -> one entry message
     const preview = await say("001, 002");
     expect(preview).toMatch(/Preview/);
     expect(preview).toMatch(/Present 3 · ❌ Absent 2/);
@@ -101,7 +102,7 @@ describe("attendance by text", () => {
   });
 
   it("P: lists present students (rest absent); ALL marks everyone present", async () => {
-    await say("hi"); await say("1"); await say("1"); await say("1");
+    await say("hi"); await say("1"); await say("1"); await say("1"); await tap("1");
     expect(await say("P: 001, 002")).toMatch(/Present 2 · ❌ Absent 3/);
     await say("2"); // ✏️ Edit
     expect(await say("ALL")).toMatch(/Present 5 · ❌ Absent 0/);
@@ -130,8 +131,9 @@ describe("attendance from a photo", () => {
   it("keeps the original image, flags unclear rows and requires corrections and confirmation", async () => {
     let out = (await deliver(payload({ type: "image", image: { id: "media-1", mime_type: "image/jpeg" } }))).map(textOf).join("\n");
     expect(out).toMatch(/Photo received/);
-    await say("1"); // section A (today; no timetable, so the subject is asked)
-    out = await say("1"); // subject -> reads the stored image
+    await say("1"); // section A
+    await say("1"); // subject
+    out = await tap("1"); // today -> reads the stored image
     expect(out).toMatch(/Read from your photo/);
     expect(out).toMatch(/tick is smudged/);
     expect(out).toMatch(/identifier could not be read/);
@@ -155,7 +157,8 @@ describe("attendance from a photo", () => {
     await say("menu");
     await say("1"); // mark attendance
     await say("1"); // section A
-    let out = await say("1"); // subject
+    await say("1"); // subject
+    let out = await tap("1"); // today
     expect(out).toMatch(/Send its photo/); // then sends the photo instead of typing
     out = (await deliver(payload({ type: "image", image: { id: "media-2", mime_type: "image/jpeg" } }))).map(textOf).join("\n");
     expect(out).not.toMatch(/Which section/);

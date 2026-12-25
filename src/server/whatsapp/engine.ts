@@ -2,7 +2,7 @@
  * WhatsApp conversation: one faculty, one state per number. Every academic read and write goes through the
  * same services the website uses; this file only turns messages into service calls and replies.
  * States (step): started, attendance_menu, marks_menu, awaiting_section, awaiting_subject, awaiting_session,
- * awaiting_class (timetable), awaiting_held, awaiting_reschedule, awaiting_slot, awaiting_input, awaiting_image, awaiting_review, awaiting_confirmation,
+ * awaiting_held, awaiting_reschedule, awaiting_slot, awaiting_input, awaiting_image, awaiting_review, awaiting_confirmation,
  * awaiting_assessment, awaiting_category, awaiting_max, awaiting_student, report_type, report_scope,
  * report_subject, report_dates, report_confirmation. Outcomes saved/cancelled/failed/expired return to "started".
  */
@@ -13,7 +13,6 @@ import {
   type AttendancePreview, attendanceStats, classSheet, overall, previewAttendance, sessionsOn, setClassStatus, type Unlisted,
 } from "../attendance";
 import { createResetCode } from "../auth";
-import { daySchedule } from "../timetable";
 import { type Actor, AppError, formatDate, isDate, today } from "../core";
 import { matcher, suffix } from "../identity";
 import { assessmentSheet, createAssessment, listAssessments, type MarksPreview, previewMarks } from "../marks";
@@ -47,7 +46,7 @@ const say = (text: string): OutboundMessage => ({ kind: "text", text: cut(text, 
 /** What the tap-list button says at each step, so the faculty knows what opens (WhatsApp allows 20 characters). */
 const BUTTON: Record<string, string> = {
   started: "Open menu", attendance_menu: "Open menu", marks_menu: "Open menu",
-  awaiting_section: "Pick a section", awaiting_subject: "Pick a subject", awaiting_class: "Pick a class",
+  awaiting_section: "Pick a section", awaiting_subject: "Pick a subject",
   awaiting_assessment: "Pick an assessment", awaiting_category: "Pick a category", awaiting_slot: "Pick a class",
   awaiting_student: "Pick a section", awaiting_review: "Pick an option", report_subject: "Pick subjects",
 };
@@ -214,24 +213,6 @@ function readEntry(data: Data, text: string): Data | null {
 }
 
 // ---------- attendance ----------
-
-const WHEN: Record<string, string> = { conducted: "already recorded", cancelled: "marked cancelled", rescheduled: "marked rescheduled", holiday: "holiday", scheduled: "not recorded yet", upcoming: "upcoming" };
-
-/** The section's timetable for the date proposes the class; the faculty picks one (or another subject) and confirms it was held. */
-async function askClass(data: Data, before: OutboundMessage[] = []): Promise<Out> {
-  const day = await daySchedule(data.date!, data.sectionId);
-  const items = day.periods.flatMap((p) => p.options.filter((o) => o.sectionSubjectId).map((o) => ({
-    title: `${o.subjectName}${o.group ? ` ${o.group}` : ""}`,
-    description: `🕘 ${p.start}–${p.end} · ${o.subjectCode} · ${WHEN[o.state] ?? o.state}${p.holiday ? " · holiday" : ""}`,
-    value: `t:${p.entryId}|${o.sectionSubjectId}`,
-  })));
-  const sec = day.periods[0]?.sectionName;
-  if (!items.length) {
-    return askSubject({ ...data, timetableEntryId: undefined }, [...before, say(`No timetable classes are scheduled for this section on ${formatDate(data.date!)}. Choose the subject you taught.`)]);
-  }
-  return ask("awaiting_class", data, `🏫 *Section ${sec}* · ${formatDate(data.date!)}\nWhich class?`,
-    [...items, { title: "📅 Another date", value: "date" }, { title: "➕ Another subject", description: "not in the timetable", value: "other" }], BACK, before);
-}
 
 async function askHeld(data: Data): Promise<Out> {
   const info = await classInfo(data.sectionSubjectId!);
@@ -586,10 +567,7 @@ export async function respond(me: Faculty, state: State, input: Input): Promise<
         const d = { ...data, report: { ...data.report, sectionId: choice } };
         return askReportSubject(d);
       }
-      // Mark attendance starts from today's timetable; "Class not held" asks for the date first.
-      if (data.flow === "mark" || data.flow === "upload") return askClass({ ...data, sectionId: choice, date: today(), sectionSubjectId: undefined, timetableEntryId: undefined });
-      if (data.flow === "status") return askDate({ ...data, sectionId: choice, sectionSubjectId: undefined, timetableEntryId: undefined });
-      return askSubject({ ...data, sectionId: choice });
+      return askSubject({ ...data, sectionId: choice, sectionSubjectId: undefined, timetableEntryId: undefined, date: undefined });
     }
     case "awaiting_subject": {
       if (!choice) return askSubject(data);
@@ -604,19 +582,8 @@ export async function respond(me: Faculty, state: State, input: Input): Promise<
       const date = choice ? parseDate(choice) : parseDate(text);
       if (!date) return askDate(data);
       if (date > today()) return { ...(await askDate(data)), messages: [say("That date is in the future. Choose today or an earlier date.")] };
-      if ((data.flow === "mark" || data.flow === "upload" || data.flow === "status") && !data.sectionSubjectId) return askClass({ ...data, date });
+      if (data.flow === "status") return askHeld({ ...data, date, slot: undefined });
       return afterDate(me, { ...data, date, slot: undefined });
-    }
-    case "awaiting_class": {
-      if (choice === "other") return askSubject({ ...data, timetableEntryId: undefined });
-      if (choice === "date") return askDate({ ...data, sectionSubjectId: undefined, timetableEntryId: undefined });
-      if (!choice?.startsWith("t:")) return askClass(data, [say("Please tap a class from the list.")]);
-      const [entryId, sectionSubjectId] = choice.slice(2).split("|");
-      const period = (await daySchedule(data.date!, data.sectionId)).periods.find((p) => p.entryId === entryId);
-      if (!period) return askClass(data, [say("That class is no longer in the timetable. Please choose again.")]);
-      const chosen = { ...data, sectionSubjectId, timetableEntryId: entryId, slot: period.slot, last: { sectionId: data.sectionId, sectionSubjectId } };
-      // Picking a class to record means it was held; "Class not held" asks instead.
-      return data.flow === "status" ? askHeld(chosen) : afterDate(me, chosen);
     }
     case "awaiting_held": {
       if (choice === "held") return afterDate(me, { ...data, flow: "mark" });
