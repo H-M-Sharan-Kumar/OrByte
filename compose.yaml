@@ -1,0 +1,81 @@
+# OrByte: web app + API, PostgreSQL and n8n on one private network.
+# Start:  docker compose up -d --build      (needs a .env next to this file; copy .env.example)
+# See docs/operations.md for setup, logs, backup, restore and updates.
+name: orbyte
+
+services:
+  db:
+    image: postgres:18.7-alpine3.25
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orbyte
+      POSTGRES_USER: orbyte
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql # Postgres 18 keeps its data under a versioned folder inside this path
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orbyte -d orbyte"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [internal] # no published port: only app and n8n can reach the database
+
+  app:
+    build: .
+    image: orbyte-app:local
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://orbyte:${POSTGRES_PASSWORD}@db:5432/orbyte
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+      INSECURE_COOKIES: ${INSECURE_COOKIES:-}
+      ORBYTE_SERVICE_TOKEN: ${ORBYTE_SERVICE_TOKEN:?set ORBYTE_SERVICE_TOKEN in .env}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    networks: [internal]
+
+  n8n:
+    image: n8nio/n8n:3.7.6
+    restart: unless-stopped
+    depends_on:
+      app: { condition: service_healthy }
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in .env}
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://localhost:5678/}
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-false}
+      GENERIC_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+      TZ: ${APP_TIMEZONE:-Asia/Kolkata}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false" # the workflow reads the settings below through $env
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      ORBYTE_BACKEND_URL: http://app:3000
+      ORBYTE_SERVICE_TOKEN: ${ORBYTE_SERVICE_TOKEN}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_BUSINESS_ACCOUNT_ID: ${WHATSAPP_BUSINESS_ACCOUNT_ID:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./n8n:/orbyte-n8n:ro # workflow files, loaded with: docker compose exec n8n node /orbyte-n8n/provision.mjs
+    ports:
+      - "${N8N_BIND:-127.0.0.1}:${N8N_PORT:-5678}:5678"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+    networks: [internal]
+
+volumes:
+  db-data:   # all OrByte data, including original attendance photos and generated Excel files
+  n8n-data:  # n8n workflows, encrypted credentials and execution history
+
+networks:
+  internal:
