@@ -25,6 +25,14 @@ export const webSessions = pgTable("web_sessions", {
   expiresAt: at().notNull(),
 });
 
+/** One live password-reset code per faculty member, requested from their registered WhatsApp number. */
+export const passwordResets = pgTable("password_resets", {
+  facultyId: uuid().primaryKey().references(() => faculty.id, { onDelete: "cascade" }),
+  codeHash: text().notNull(),
+  expiresAt: at().notNull(),
+  attempts: integer().notNull().default(0),
+});
+
 export const rateLimits = pgTable("rate_limits", {
   key: text().primaryKey(),
   count: integer().notNull(),

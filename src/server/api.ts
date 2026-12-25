@@ -2,7 +2,7 @@ import { z, ZodError } from "zod";
 import { db } from "@/db";
 import { sql } from "drizzle-orm";
 import { classSheet, listSessions, previewAttendance, setClassStatus } from "./attendance";
-import { changePassword, facultyForToken, login, logout, rateLimit, safeEqual, SESSION_COOKIE } from "./auth";
+import { changePassword, facultyForToken, login, logout, rateLimit, resetPassword, safeEqual, SESSION_COOKIE, signup } from "./auth";
 import { type Actor, AppError, badRequest, isDate, today } from "./core";
 import { assessmentSheet, createAssessment, listAssessments, previewMarks, updateAssessment } from "./marks";
 import { getImage, saveImage } from "./media";
@@ -79,6 +79,21 @@ const routes: Route[] = [
     const b = await json(c.req, z.object({ email: z.string().email().max(200), password: z.string().min(1).max(200) }));
     const ip = c.req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
     const s = await login(b.email, b.password, ip);
+    return new Response(JSON.stringify({ ok: true }), {
+      headers: { "Content-Type": "application/json", "Set-Cookie": cookie(s.token, s.expiresAt) },
+    });
+  } },
+  { method: "POST", path: "auth/reset", auth: "public", run: async (c) => {
+    const b = await json(c.req, z.object({ email: z.string().email().max(200), code: z.string().regex(/^\s*\d{6}\s*$/, "Enter the 6-digit code."), password: z.string().max(200) }));
+    await resetPassword(b.email, b.code, b.password, c.req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local");
+    return { ok: true };
+  } },
+  { method: "POST", path: "auth/signup", auth: "public", run: async (c) => {
+    const b = await json(c.req, z.object({
+      name: z.string().max(120), email: z.string().email().max(200), password: z.string().max(200),
+      whatsapp: z.string().max(25).optional(), invite: z.string().max(200),
+    }));
+    const s = await signup(b, c.req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local");
     return new Response(JSON.stringify({ ok: true }), {
       headers: { "Content-Type": "application/json", "Set-Cookie": cookie(s.token, s.expiresAt) },
     });

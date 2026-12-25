@@ -12,6 +12,7 @@ import { CATEGORIES, type Category, type Option, type OutboundMessage, type Repo
 import {
   type AttendancePreview, attendanceStats, classSheet, overall, previewAttendance, sessionsOn, setClassStatus, type Unlisted,
 } from "../attendance";
+import { createResetCode } from "../auth";
 import { daySchedule } from "../timetable";
 import { type Actor, AppError, formatDate, isDate, today } from "../core";
 import { matcher, suffix } from "../identity";
@@ -129,6 +130,7 @@ const HELP = `OrByte help
 - Send MENU at any time for the main menu, 0 to go back, CANCEL to stop (nothing unconfirmed is saved).
 - Students are entered by the last three digits of their USN within the section you chose (for example 006), or by full USN.
 - Nothing is saved until you reply Confirm on a preview.
+- Forgot your website password? Send PASSWORD for a one-time reset code.
 - Quick attendance in one message:
 Section: A
 Subject: <subject code>
@@ -500,6 +502,10 @@ export async function respond(me: Faculty, state: State, input: Input): Promise<
   if (["hi", "hello", "menu", "start", "home", "main menu"].includes(word)) {
     if (data.opId) await cancelOperation(actorOf(me), data.opId);
     return main(data);
+  }
+  if (["password", "reset password", "forgot password"].includes(word)) {
+    const { code, minutes } = await createResetCode(me.id);
+    return { step, data, messages: [say(`Your OrByte password reset code is ${code}\n\nOn the sign-in page, choose "Forgot password?", then enter your email, this code and a new password. It works once, for ${minutes} minutes.\n\nNever share this code. If you did not ask for it, ignore this message.`)] };
   }
   if (word === "cancel") {
     if (data.opId) await cancelOperation(actorOf(me), data.opId);
