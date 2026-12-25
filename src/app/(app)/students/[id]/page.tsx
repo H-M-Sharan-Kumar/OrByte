@@ -3,7 +3,7 @@ import { SourceLabel } from "@/components/brand";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { Badge, Card, Empty, PageHeader, pct, td, th } from "@/components/ui";
+import { Badge, Card, Empty, PageHeader, pct, Stat, td, th } from "@/components/ui";
 import { ACTION_LABEL } from "@/lib/labels";
 import { AppError, formatDate } from "@/server/core";
 import { categoryLabel, isCategory } from "@/server/marks";
@@ -26,8 +26,8 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
         actions={<StudentActions id={s.id} name={s.name} active={s.active} />} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {([["Overall attendance", pct(attendance.overall.percent)], ["Present", attendance.overall.present], ["Absent", attendance.overall.absent], ["Unmarked classes", attendance.overall.unmarked]] as const).map(([l, v]) => (
-          <div key={l} className="rounded-[10px] border border-line p-4"><p className="text-[13px] text-muted">{l}</p><p className="num mt-1 text-2xl font-bold">{v}</p></div>
+        {([["Overall attendance", pct(attendance.overall.percent), "chart"], ["Present", attendance.overall.present, "attendance"], ["Absent", attendance.overall.absent, "holiday"], ["Unmarked classes", attendance.overall.unmarked, "empty"]] as const).map(([l, v, i]) => (
+          <Stat key={l} label={l} value={v} icon={i} />
         ))}
       </div>
 

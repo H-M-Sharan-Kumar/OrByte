@@ -47,7 +47,7 @@ export function Shell({ name, email, children }: { name: string; email: string; 
   const panel = (
     <div className="glass flex w-[232px] shrink-0 flex-col gap-5 overflow-y-auto rounded-[22px] p-3">
       <div className="flex items-center gap-3 rounded-2xl bg-white/70 p-2.5 ring-1 ring-line/70">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#e5ebff] to-[#f6e8f3] text-[13px] font-semibold text-brand" aria-hidden>{initials(name)}</span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#e5ebff] to-[#f6e8f3] text-[13px] font-semibold text-link" aria-hidden>{initials(name)}</span>
         <div className="min-w-0 leading-tight"><p className="truncate text-[14px] font-semibold">{name}</p><p className="truncate text-xs text-muted">{email}</p></div>
       </div>
       {GROUPS.map((g) => (

@@ -4,7 +4,7 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --color-ink: #16181d;
   --color-ink-2: #2b2f38;
-  --color-muted: #6b7180;
+  --color-muted: #5c6270; /* 4.5:1+ on the frosted panels */
   --color-line: #e7e9ee;
   --color-side: #f3f4f7;
   --color-link: #2f54eb;
@@ -30,6 +30,12 @@ html {
 body { font-size: 14px; -webkit-font-smoothing: antialiased; letter-spacing: -0.005em; }
 .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+::selection { background: rgb(59 91 253 / 0.18); color: var(--color-ink); }
+html { accent-color: var(--color-brand); caret-color: var(--color-brand); }
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse { animation: none; }
+  * { scroll-behavior: auto; }
+}
 
 @utility glass {
   background: rgb(255 255 255 / 0.72);

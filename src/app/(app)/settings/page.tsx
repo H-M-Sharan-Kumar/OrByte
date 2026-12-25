@@ -32,10 +32,10 @@ export default async function SettingsPage() {
       <PageHeader title="Settings" icon={<AppIcon name="settings" size="lg" />} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card icon="account" title="Your account">
-          <dl className="grid grid-cols-[140px_1fr] gap-y-2 text-[13px]">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[13px] [&>dd]:break-words">
             <dt className="text-muted">Name</dt><dd>{me.name}</dd>
             <dt className="text-muted">Email</dt><dd>{me.email}</dd>
-            <dt className="text-muted">WhatsApp number</dt><dd className="num">{me.whatsappNumber ? mask(me.whatsappNumber) : <span className="text-muted">Not set. Set it with npm run faculty:create.</span>}</dd>
+            <dt className="text-muted">WhatsApp number</dt><dd className="num">{me.whatsappNumber ? mask(me.whatsappNumber) : <span className="text-muted">Not set yet. Ask the OrByte administrator to add it.</span>}</dd>
           </dl>
           <p className="mt-3 text-xs text-muted">Only this WhatsApp number can use the OrByte assistant. Messages from any other number are ignored.</p>
         </Card>
@@ -45,8 +45,8 @@ export default async function SettingsPage() {
       <Card icon="plug" title="Integrations" pad={false}>
         <ul className="divide-y divide-line">{checks.map(([label, ok, help, logo]) => (
           <li key={label} className="flex items-center justify-between gap-4 px-5 py-3 text-[13px]">
-            <div className="flex items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-side"><BrandLogo name={logo} className="size-5" /></span><div><p className="font-medium">{label}</p><p className="text-xs text-muted">{help}</p></div></div>
-            {ok ? <Badge tone="ok">Configured</Badge> : <Badge tone="warn">Not configured</Badge>}
+            <div className="flex min-w-0 items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-side"><BrandLogo name={logo} className="size-5" /></span><div className="min-w-0"><p className="font-medium">{label}</p><p className="break-words text-xs text-muted">{help}</p></div></div>
+            <span className="shrink-0">{ok ? <Badge tone="ok">Configured</Badge> : <Badge tone="warn">Not configured</Badge>}</span>
           </li>))}
         </ul>
         <p className="border-t border-line px-5 py-3 text-xs text-muted">

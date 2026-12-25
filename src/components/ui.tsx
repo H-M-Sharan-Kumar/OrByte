@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronRight, Info, LayoutGrid, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, Info, XCircle } from "lucide-react";
 import { AppIcon, type AppIconName } from "./app-icons";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
@@ -141,10 +141,7 @@ export function PageHeader({ title, description, actions, icon }: { title: strin
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="flex items-center gap-1.5 text-xs text-muted">
-          <LayoutGrid className="size-3.5" aria-hidden />OrByte<ChevronRight className="size-3" aria-hidden /><span className="font-medium text-ink-2">{title}</span>
-        </p>
-        <div className="mt-2 flex items-center gap-3">{icon}<h1 className="text-[32px] font-normal leading-tight tracking-[-0.03em] md:text-[40px]">{title}</h1></div>
+        <div className="flex items-center gap-3">{icon}<h1 className="text-[32px] font-normal leading-tight tracking-[-0.03em] md:text-[40px]">{title}</h1></div>
         {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

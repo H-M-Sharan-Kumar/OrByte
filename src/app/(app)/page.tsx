@@ -67,11 +67,11 @@ export default async function Dashboard() {
                 : `${periods.length} class${periods.length === 1 ? "" : "es"} on the timetable today · ${recorded} recorded · ${periods.length - recorded} still to record.`}
             </p>
           </div>
-          <Link href="/timetable" className="inline-flex items-center gap-1 text-[13px] font-medium text-brand hover:underline">Open timetable<ArrowRight className="size-3.5" aria-hidden /></Link>
+          <Link href="/timetable" className="inline-flex items-center gap-1 text-[13px] font-medium text-link hover:underline">Open timetable<ArrowRight className="size-3.5" aria-hidden /></Link>
         </section>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat icon="attendance" label="Attendance rate" value={overallRate === null ? "—" : `${overallRate}%`} delta={<Delta value={weekDelta} suffix=" pts" />}
           hint={totalMarked ? <><span className="font-medium text-ok">{totalPresent.toLocaleString("en-IN")}</span> of {totalMarked.toLocaleString("en-IN")} marks present</> : "No attendance yet"}
           spark={rateSpark} color="#22b07d" />
@@ -141,7 +141,7 @@ export default async function Dashboard() {
                     <div className="flex flex-col items-end gap-1">
                       {p.options.length === 0 ? <span className="text-xs text-muted">No attendance</span>
                         : <StatusPill state={p.options.some((o) => o.state === "scheduled") ? "scheduled" : p.options[0].state} />}
-                      {todo && <Link className="text-xs font-medium text-brand hover:underline" href={`/attendance?${new URLSearchParams({ ss: todo.sectionSubjectId!, date: schedule.date, entry: p.entryId })}`}>Record</Link>}
+                      {todo && <Link className="text-xs font-medium text-link hover:underline" href={`/attendance?${new URLSearchParams({ ss: todo.sectionSubjectId!, date: schedule.date, entry: p.entryId })}`}>Record</Link>}
                     </div>
                   </li>
                 );
@@ -153,7 +153,7 @@ export default async function Dashboard() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-[1fr_1fr_1.1fr]">
         <Card>
-          <p className="text-[13px] font-medium text-ink-2">Classes recorded via</p>
+          <p className="flex items-center gap-2.5 text-[13px] font-medium text-ink-2"><AppIcon name="record" size="md" />Classes recorded via</p>
           <p className="num mt-1 text-[34px] font-medium leading-none tracking-tight">{sourceTotal.toLocaleString("en-IN")}</p>
           {sourceTotal === 0 ? <p className="mt-4 text-[13px] text-muted">Nothing recorded yet.</p> : (
             <ul className="mt-5 flex flex-col gap-4">
