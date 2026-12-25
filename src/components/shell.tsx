@@ -1,6 +1,7 @@
 "use client";
 
-import { BookOpenCheck, CalendarDays, ClipboardCheck, FileSpreadsheet, LayoutGrid, LogOut, Menu, Search, Settings, SlidersHorizontal, Users, X } from "lucide-react";
+import { ExcelIcon } from "./brand";
+import { BookOpenCheck, CalendarDays, ClipboardCheck, LayoutGrid, LogOut, Menu, Search, Settings, SlidersHorizontal, Users, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import mark from "@/assets/orbyte-mark.png";
@@ -10,11 +11,11 @@ import { useState } from "react";
 import { api } from "@/lib/client";
 import { buttonClass, cx } from "./ui";
 
-type Item = { href: string; label: string; icon: typeof LayoutGrid };
+type Item = { href: string; label: string; icon: React.ComponentType<{ className?: string }> };
 const GROUPS: { label: string; items: Item[] }[] = [
   { label: "Overview", items: [{ href: "/", label: "Dashboard", icon: LayoutGrid }, { href: "/timetable", label: "Timetable", icon: CalendarDays }] },
   { label: "Academics", items: [{ href: "/attendance", label: "Attendance", icon: ClipboardCheck }, { href: "/marks", label: "Academic Marks", icon: BookOpenCheck }, { href: "/students", label: "Students", icon: Users }] },
-  { label: "Records", items: [{ href: "/reports", label: "Excel Reports", icon: FileSpreadsheet }, { href: "/setup", label: "Academic Setup", icon: SlidersHorizontal }] },
+  { label: "Records", items: [{ href: "/reports", label: "Excel Reports", icon: ExcelIcon }, { href: "/setup", label: "Academic Setup", icon: SlidersHorizontal }] },
 ];
 const RAIL: Item[] = [GROUPS[0].items[0], GROUPS[1].items[0], GROUPS[1].items[2], GROUPS[2].items[0]];
 

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import mark from "@/assets/orbyte-mark.png";
 import markWhite from "@/assets/orbyte-mark-white.png";
+import { ExcelIcon, WhatsAppIcon } from "./brand";
 
 /** Full-screen split layout shared by sign-in, forgot password and create account. */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
@@ -14,6 +15,10 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           <div className="relative max-w-xl">
             <p className="text-[16px] text-white/85">Attendance, marks and reports</p>
             <p className="mt-3 text-[32px] font-semibold leading-tight tracking-tight lg:text-[44px]">Your whole class record, on the web and on WhatsApp.</p>
+            <div className="mt-6 flex flex-wrap gap-2 text-[13px] font-medium">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-ink shadow-sm"><WhatsAppIcon />Works on WhatsApp</span>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-ink shadow-sm"><ExcelIcon />Excel reports</span>
+            </div>
           </div>
         </section>
 

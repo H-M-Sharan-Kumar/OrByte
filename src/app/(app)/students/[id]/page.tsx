@@ -1,8 +1,9 @@
+import { SourceLabel } from "@/components/brand";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Badge, Card, Empty, PageHeader, pct, td, th } from "@/components/ui";
-import { ACTION_LABEL, SOURCE_LABEL } from "@/lib/labels";
+import { ACTION_LABEL } from "@/lib/labels";
 import { AppError, formatDate } from "@/server/core";
 import { categoryLabel, isCategory } from "@/server/marks";
 import { studentProfile } from "@/server/students";
@@ -73,7 +74,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
               <li key={h.id} className="px-5 py-3 text-[13px]">
                 <p className="font-medium">{ACTION_LABEL[h.action] ?? h.action}</p>
                 {(h.before !== null || h.after !== null) && <p className="text-xs text-muted">{describe(h.before)}{h.before !== null && h.after !== null ? " → " : ""}{describe(h.after)}</p>}
-                <p className="text-xs text-muted">{SOURCE_LABEL[h.source] ?? h.source} · {h.createdAt.toLocaleString("en-IN", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}</p>
+                <p className="text-xs text-muted"><SourceLabel source={h.source} /> · {h.createdAt.toLocaleString("en-IN", { timeZone: tz, dateStyle: "medium", timeStyle: "short" })}</p>
               </li>))}
             </ul>
           )}

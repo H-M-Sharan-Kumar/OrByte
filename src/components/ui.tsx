@@ -1,6 +1,15 @@
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronRight, Info, LayoutGrid, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CheckCircle2, ChevronRight, Info, LayoutGrid, XCircle } from "lucide-react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
+/** "90 ring with bg" from SVG Spinners (MIT, github.com/n3r4zzurr0/svg-spinners), via iconlibrary.io. */
+export const Spinner = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className ?? "size-4"}>
+    <path d="M12,1A11,11,0,1,0,23,12,11,11,0,0,0,12,1Zm0,19a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z" opacity=".25" />
+    <path d="M10.14,1.16a11,11,0,0,0-9,8.92A1.59,1.59,0,0,0,2.46,12,1.52,1.52,0,0,0,4.11,10.7a8,8,0,0,1,6.66-6.61A1.42,1.42,0,0,0,12,2.69h0A1.57,1.57,0,0,0,10.14,1.16Z">
+      <animateTransform attributeName="transform" dur="0.75s" repeatCount="indefinite" type="rotate" values="0 12 12;360 12 12" />
+    </path>
+  </svg>
+);
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
 
@@ -17,7 +26,7 @@ export const buttonClass = (variant: BtnProps["variant"] = "secondary") => cx(
 export function Button({ variant = "secondary", busy, className, children, disabled, ...rest }: BtnProps) {
   return (
     <button {...rest} disabled={disabled || busy} aria-busy={busy || undefined} className={cx(buttonClass(variant), className)}>
-      {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
+      {busy && <Spinner />}
       {children}
     </button>
   );

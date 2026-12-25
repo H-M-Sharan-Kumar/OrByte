@@ -6,9 +6,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Empty, Field, Input, Notice, PageHeader, Select, Textarea, cx, td, th } from "@/components/ui";
 import { api, fmtDate } from "@/lib/client";
-import { SOURCE_LABEL } from "@/lib/labels";
 import { StatusPill, subjectColor } from "@/components/status";
 import { notify } from "@/components/toaster";
+import { SourceLabel } from "@/components/brand";
 
 type ClassOpt = { id: string; sectionId: string; label: string; students: number };
 type Session = { id: string; date: string; slot: string; status: string; source: string; sectionSubjectId: string; sectionName: string; subjectCode: string; present: number; absent: number; unmarked: number; corrected: number };
@@ -386,7 +386,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
                   <td className={td}>Section {s.sectionName} · {s.subjectCode}{s.corrected > 0 && <span className="ml-2"><Badge>{s.corrected} corrected</Badge></span>}</td>
                   {s.status !== "conducted" ? <td className={td} colSpan={3}><Badge tone="warn">{s.status === "rescheduled" ? "Rescheduled" : "Cancelled"}</Badge></td> : <>
                     <td className={`${td} num text-right`}>{s.present}</td><td className={`${td} num text-right`}>{s.absent}</td><td className={`${td} num text-right text-muted`}>{s.unmarked}</td></>}
-                  <td className={td}><Badge>{SOURCE_LABEL[s.source] ?? s.source}</Badge></td>
+                  <td className={td}><Badge><SourceLabel source={s.source} /></Badge></td>
                   <td className={`${td} text-right`}>
                     <Button variant="ghost" onClick={() => {
                       setCls(s.sectionSubjectId); setDate(s.date); setSlot(s.slot); setEntry(null); setMode("list");

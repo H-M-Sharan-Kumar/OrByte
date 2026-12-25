@@ -1,4 +1,5 @@
-import { ArrowRight, BookOpenCheck, CalendarCheck, FileSpreadsheet, Sparkles, Users } from "lucide-react";
+import { ExcelIcon, SourceLabel } from "@/components/brand";
+import { ArrowRight, BookOpenCheck, CalendarCheck, Sparkles, Users } from "lucide-react";
 import Link from "next/link";
 import { Badge, Card, Delta, Empty, PageHeader, Stat, buttonClass, td, th } from "@/components/ui";
 import { attendanceStats, listSessions } from "@/server/attendance";
@@ -6,7 +7,7 @@ import { formatDate, today } from "@/server/core";
 import { daySchedule } from "@/server/timetable";
 import { StatusPill, subjectColor } from "@/components/status";
 import { getSetup } from "@/server/setup";
-import { ACTION_LABEL, SOURCE_LABEL } from "@/lib/labels";
+import { ACTION_LABEL } from "@/lib/labels";
 import { dashboard, dashboardTrend } from "@/server/students";
 
 export const metadata = { title: "Dashboard" };
@@ -45,7 +46,7 @@ export default async function Dashboard() {
   return (
     <>
       <PageHeader title="Dashboard" description={setup.year ? `Academic year ${setup.year.label} · ${formatDate(date)}` : "No academic year set up yet"}
-        actions={<Link href="/reports" className={buttonClass("secondary")}><FileSpreadsheet className="size-4" aria-hidden />Excel report</Link>} />
+        actions={<Link href="/reports" className={buttonClass("secondary")}><ExcelIcon />Excel report</Link>} />
 
       {!setup.year && (
         <Card><Empty title="Start with your academic setup" action={<Link className={buttonClass("primary")} href="/setup">Open Academic Setup</Link>}>
@@ -160,7 +161,7 @@ export default async function Dashboard() {
                 const col = SOURCE_COLOR[s.source] ?? "#94a3b8";
                 return (
                   <li key={s.source}>
-                    <div className="flex justify-between text-[13px]"><span className="text-ink-2">{SOURCE_LABEL[s.source] ?? s.source}</span><span className="num text-muted">{s.n} · {share}%</span></div>
+                    <div className="flex justify-between text-[13px]"><span className="text-ink-2"><SourceLabel source={s.source} /></span><span className="num text-muted">{s.n} · {share}%</span></div>
                     <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-side">
                       <div className="hatch h-full rounded-full" style={{ width: `${Math.max(3, share)}%`, backgroundColor: col }} />
                     </div>
@@ -180,7 +181,7 @@ export default async function Dashboard() {
                   <div className="min-w-0">
                     <p className="truncate text-[13px] font-medium">{ACTION_LABEL[e.action] ?? e.action}</p>
                     <p className="truncate text-xs text-muted">
-                      {e.studentUsn ? `${e.studentUsn} · ` : ""}{SOURCE_LABEL[e.source] ?? e.source} · {e.createdAt.toLocaleString("en-IN", { timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}
+                      {e.studentUsn ? `${e.studentUsn} · ` : ""}<SourceLabel source={e.source} /> · {e.createdAt.toLocaleString("en-IN", { timeZone: process.env.APP_TIMEZONE || "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}
                     </p>
                   </div>
                 </li>
@@ -227,7 +228,7 @@ export default async function Dashboard() {
                     <td className={`${td} num text-right`}>{s.status === "conducted" ? s.present : "—"}</td>
                     <td className={`${td} num text-right ${s.status === "conducted" && s.absent ? "text-bad" : ""}`}>{s.status === "conducted" ? s.absent : "—"}</td>
                     <td className={`${td} num text-right text-muted`}>{s.status === "conducted" ? s.unmarked : "—"}</td>
-                    <td className={td}><Badge>{SOURCE_LABEL[s.source] ?? s.source}</Badge></td>
+                    <td className={td}><Badge><SourceLabel source={s.source} /></Badge></td>
                     <td className={td}><StatusPill state={s.status} /></td>
                   </tr>
                 ))}

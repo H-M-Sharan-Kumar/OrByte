@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { Spinner } from "./ui";
 import { useState } from "react";
 
 export const authInput = "h-12 w-full rounded-xl border border-[#d6d6e0] bg-white px-4 text-[14px] text-ink placeholder:text-muted/60 transition focus:border-[#4f46e5] focus:outline-none focus:ring-4 focus:ring-[#4f46e5]/15";
@@ -35,7 +36,7 @@ export function AuthSubmit({ busy, children }: { busy: boolean; children: React.
   return (
     <button type="submit" disabled={busy} aria-busy={busy || undefined}
       className="mt-2 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#4f46e5] text-[14px] font-semibold text-white shadow-[0_12px_24px_-10px_rgb(79_70_229/0.8)] transition hover:bg-[#4338ca] disabled:opacity-60">
-      {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}{children}
+      {busy && <Spinner />}{children}
     </button>
   );
 }

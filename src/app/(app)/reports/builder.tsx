@@ -1,13 +1,13 @@
 "use client";
 
-import { Download, FileSpreadsheet } from "lucide-react";
+import { Download } from "lucide-react";
+import { ExcelIcon, SourceLabel } from "@/components/brand";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Badge, Button, Card, Empty, Field, Input, PageHeader, Select, td, th } from "@/components/ui";
 import { gooeyToast } from "goey-toast";
 import { notify } from "@/components/toaster";
 import { api } from "@/lib/client";
-import { SOURCE_LABEL } from "@/lib/labels";
 
 type Opt = { id: string; name?: string; label?: string };
 type Job = { id: string; request: { type: string; scope: string }; source: string; status: string; filename: string | null; error: string | null; createdAt: string };
@@ -73,7 +73,7 @@ export function ReportBuilder({ sections, subjects, preset, jobs }: { sections: 
             <Field label="From (optional)"><Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
             <Field label="To (optional)"><Input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
           </div>
-          <div><Button variant="primary" type="submit" busy={busy} disabled={scope === "student" && !studentId}><FileSpreadsheet className="size-4" aria-hidden />Generate and download</Button></div>
+          <div><Button variant="primary" type="submit" busy={busy} disabled={scope === "student" && !studentId}><ExcelIcon />Generate and download</Button></div>
         </form>
       </Card>
 
@@ -84,7 +84,7 @@ export function ReportBuilder({ sections, subjects, preset, jobs }: { sections: 
             <tbody>{jobs.map((j) => (
               <tr key={j.id}>
                 <td className={td}>{j.filename ?? `${j.request.type} · ${j.request.scope}`}</td>
-                <td className={td}>{SOURCE_LABEL[j.source] ?? j.source}</td>
+                <td className={td}><SourceLabel source={j.source} /></td>
                 <td className={`${td} num whitespace-nowrap`}>{new Date(j.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</td>
                 <td className={td}>{j.status === "ready" ? <Badge tone="ok">Ready</Badge> : j.status === "failed" ? <span title={j.error ?? ""}><Badge tone="bad">Failed</Badge></span> : <Badge tone="warn">Preparing</Badge>}</td>
                 <td className={`${td} text-right`}>{j.status === "ready" && <a className="inline-flex items-center gap-1 text-link" href={`/api/v1/reports/${j.id}/file`}><Download className="size-4" aria-hidden />Download</a>}</td>
