@@ -29,7 +29,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" icon={<AppIcon name="settings" size="lg" />} />
+      <PageHeader title="Settings" icon={<AppIcon name="settings" />} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card icon="account" title="Your account">
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-[13px] [&>dd]:break-words">
@@ -45,7 +45,7 @@ export default async function SettingsPage() {
       <Card icon="plug" title="Integrations" pad={false}>
         <ul className="divide-y divide-line">{checks.map(([label, ok, help, logo]) => (
           <li key={label} className="flex items-center justify-between gap-4 px-5 py-3 text-[13px]">
-            <div className="flex min-w-0 items-start gap-3"><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-side"><BrandLogo name={logo} className="size-5" /></span><div className="min-w-0"><p className="font-medium">{label}</p><p className="break-words text-xs text-muted">{help}</p></div></div>
+            <div className="flex min-w-0 items-start gap-3"><span className="grid size-7 shrink-0 place-items-center rounded-lg bg-side"><BrandLogo name={logo} className="size-[18px]" /></span><div className="min-w-0"><p className="font-medium">{label}</p><p className="break-words text-xs text-muted">{help}</p></div></div>
             <span className="shrink-0">{ok ? <Badge tone="ok">Configured</Badge> : <Badge tone="warn">Not configured</Badge>}</span>
           </li>))}
         </ul>

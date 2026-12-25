@@ -79,7 +79,7 @@ export function Stat({ label, value, icon, hint, delta, spark, color }: {
   return (
     <div className="glass relative flex min-h-[132px] flex-col justify-between overflow-hidden rounded-[20px] p-5">
       <div className="flex items-start justify-between gap-2">
-        <p className="flex items-center gap-2.5 text-[13px] font-medium text-ink-2">{icon && <AppIcon name={icon} size="md" />}{label}</p>
+        <p className="flex items-center gap-2.5 text-[13px] font-medium text-ink-2">{icon && <AppIcon name={icon} />}{label}</p>
         {delta}
       </div>
       <div>
@@ -129,7 +129,7 @@ export function Notice({ tone, children }: { tone: "ok" | "warn" | "bad" | "info
 export function Empty({ title, children, action, icon = "empty" }: { title: string; children?: ReactNode; action?: ReactNode; icon?: AppIconName }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-      <AppIcon name={icon} size="lg" className="mb-1" />
+      <AppIcon name={icon} className="mb-1" />
       <p className="text-[15px] font-semibold">{title}</p>
       {children && <p className="max-w-md text-[13px] text-muted">{children}</p>}
       {action && <div className="mt-2">{action}</div>}

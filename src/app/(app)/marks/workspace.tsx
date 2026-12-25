@@ -81,14 +81,14 @@ export function MarksWorkspace({ classes, assessments }: { classes: ClassOpt[]; 
   });
 
   if (!classes.length) {
-    return (<><PageHeader title="Academic Marks" icon={<AppIcon name="marks" size="lg" />} /><Card><Empty title="No classes yet" action={<Link className="text-link" href="/setup">Open Academic Setup</Link>}>
+    return (<><PageHeader title="Academic Marks" icon={<AppIcon name="marks" />} /><Card><Empty title="No classes yet" action={<Link className="text-link" href="/setup">Open Academic Setup</Link>}>
       Assign subjects to sections before entering marks.</Empty></Card></>);
   }
   const mine = assessments.filter((a) => a.sectionSubjectId === cls);
 
   return (
     <>
-      <PageHeader title="Academic Marks" icon={<AppIcon name="marks" size="lg" />} description="Internal assessments, assignments, practicals and semester examination marks." />
+      <PageHeader title="Academic Marks" icon={<AppIcon name="marks" />} description="Internal assessments, assignments, practicals and semester examination marks." />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[340px_1fr]">
         <Card icon="marks" title="Assessments" action={<Button variant="ghost" onClick={() => setCreating((c) => !c)}><Plus className="size-4" aria-hidden />New</Button>}>

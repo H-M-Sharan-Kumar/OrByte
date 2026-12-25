@@ -46,7 +46,7 @@ export default async function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" icon={<AppIcon name="dashboard" size="lg" />} description={setup.year ? `Academic year ${setup.year.label} · ${formatDate(date)}` : "No academic year set up yet"}
+      <PageHeader title="Dashboard" icon={<AppIcon name="dashboard" />} description={setup.year ? `Academic year ${setup.year.label} · ${formatDate(date)}` : "No academic year set up yet"}
         actions={<Link href="/reports" className={buttonClass("secondary")}><ExcelIcon />Excel report</Link>} />
 
       {!setup.year && (
@@ -57,7 +57,7 @@ export default async function Dashboard() {
 
       {schedule.hasTimetable && (
         <section className="glass flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[20px] px-5 py-4" aria-label="Today's summary">
-          <AppIcon name="today" size="md" />
+          <AppIcon name="today" />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-[15px] font-semibold">Today&apos;s summary
               <span className="inline-flex items-center gap-1 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-semibold text-warn"><span className="size-1.5 animate-pulse rounded-full bg-warn" aria-hidden />Live</span>
@@ -86,7 +86,7 @@ export default async function Dashboard() {
         <Card>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="flex items-center gap-2.5 text-[13px] font-medium text-ink-2"><AppIcon name="chart" size="md" />Attendance by section</p>
+              <p className="flex items-center gap-2.5 text-[13px] font-medium text-ink-2"><AppIcon name="chart" />Attendance by section</p>
               <p className="num mt-1 flex items-baseline gap-2 text-[34px] font-medium leading-none tracking-tight">
                 {overallRate === null ? "—" : <span>{Math.floor(overallRate)}<span className="text-muted/60">.{overallRate.toFixed(1).split(".")[1]}%</span></span>}
                 <Delta value={weekDelta} suffix=" pts" />
@@ -153,7 +153,7 @@ export default async function Dashboard() {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-[1fr_1fr_1.1fr]">
         <Card>
-          <p className="flex items-center gap-2.5 text-[13px] font-medium text-ink-2"><AppIcon name="record" size="md" />Classes recorded via</p>
+          <p className="flex items-center gap-2.5 text-[13px] font-medium text-ink-2"><AppIcon name="record" />Classes recorded via</p>
           <p className="num mt-1 text-[34px] font-medium leading-none tracking-tight">{sourceTotal.toLocaleString("en-IN")}</p>
           {sourceTotal === 0 ? <p className="mt-4 text-[13px] text-muted">Nothing recorded yet.</p> : (
             <ul className="mt-5 flex flex-col gap-4">

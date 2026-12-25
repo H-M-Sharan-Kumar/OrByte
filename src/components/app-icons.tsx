@@ -40,13 +40,13 @@ const ICONS = {
 } as const;
 export type AppIconName = keyof typeof ICONS;
 
-const SIZE = { xs: "size-5 rounded-md [&>svg]:size-3", sm: "size-7 rounded-lg [&>svg]:size-4", md: "size-10 rounded-xl [&>svg]:size-[18px]", lg: "size-12 rounded-2xl [&>svg]:size-6" };
 
-export function AppIcon({ name, size = "sm", className }: { name: AppIconName; size?: keyof typeof SIZE; className?: string }) {
+/** One size everywhere (28px tile), so icons stay consistent across pages. */
+export function AppIcon({ name, className }: { name: AppIconName; className?: string }) {
   const { glyph: Glyph, bg } = ICONS[name];
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center bg-gradient-to-br text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_2px_6px_-2px_rgb(22_24_29/0.35)] [&>svg]:stroke-[2] ${bg} ${SIZE[size]} ${className ?? ""}`}>
-      {Glyph ? <Glyph /> : <ExcelIcon className={size === "lg" ? "size-7" : size === "md" ? "size-6" : size === "xs" ? "size-3.5" : "size-[18px]"} />}
+    <span aria-hidden className={`grid shrink-0 place-items-center bg-gradient-to-br text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_2px_6px_-2px_rgb(22_24_29/0.35)] size-7 rounded-lg [&>svg]:size-4 [&>svg]:stroke-[2] ${bg} ${className ?? ""}`}>
+      {Glyph ? <Glyph /> : <ExcelIcon className="size-[18px]" />}
     </span>
   );
 }

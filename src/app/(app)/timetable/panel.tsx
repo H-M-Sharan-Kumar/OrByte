@@ -82,7 +82,7 @@ export function TimetablePanel(props: { today: string; sections: { id: string; n
 
   return (
     <>
-      <PageHeader title="Timetable" icon={<AppIcon name="timetable" size="lg" />} description="Each section's published schedule. A scheduled period is never counted as a class until you record it." />
+      <PageHeader title="Timetable" icon={<AppIcon name="timetable" />} description="Each section's published schedule. A scheduled period is never counted as a class until you record it." />
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Timetable views">
         {tabs.map(([t, label]) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}

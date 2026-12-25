@@ -22,7 +22,7 @@ export default async function StudentPage({ params }: { params: Promise<{ id: st
   return (
     <>
       <div className="text-[13px]"><Link className="text-link" href="/students">← Students</Link></div>
-      <PageHeader title={s.name} icon={<AppIcon name="students" size="lg" />} description={`${s.usn} · Section ${s.sectionName} · ${s.yearLabel}${s.active ? "" : " · inactive"}`}
+      <PageHeader title={s.name} icon={<AppIcon name="students" />} description={`${s.usn} · Section ${s.sectionName} · ${s.yearLabel}${s.active ? "" : " · inactive"}`}
         actions={<StudentActions id={s.id} name={s.name} active={s.active} />} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">

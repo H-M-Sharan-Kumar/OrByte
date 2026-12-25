@@ -161,7 +161,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
   }
 
   if (!classes.length) {
-    return (<><PageHeader title="Attendance" icon={<AppIcon name="attendance" size="lg" />} /><Card><Empty title="No classes to record yet" action={<Link className="text-link" href="/setup">Open Academic Setup</Link>}>
+    return (<><PageHeader title="Attendance" icon={<AppIcon name="attendance" />} /><Card><Empty title="No classes to record yet" action={<Link className="text-link" href="/setup">Open Academic Setup</Link>}>
       Add a section, a subject and assign the subject to the section first.</Empty></Card></>);
   }
 
@@ -170,7 +170,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
 
   return (
     <>
-      <PageHeader title="Attendance" icon={<AppIcon name="attendance" size="lg" />} description="Record a class, correct a saved one, or read a photo of the attendance sheet." />
+      <PageHeader title="Attendance" icon={<AppIcon name="attendance" />} description="Record a class, correct a saved one, or read a photo of the attendance sheet." />
 
       <Card icon="record" title="Record a class">
         {(() => {
@@ -233,7 +233,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
           {([["list", "Mark each student", "record"], ["text", "Type USNs", "edit"], ["photo", "Upload sheet photo", "photo"]] as const).map(([m, label, icon]) => (
             <button key={m} role="tab" aria-selected={mode === m} onClick={() => { setMode(m); reset(); if (m === "list" && !sheet) void loadSheet(); }}
               className={cx("inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[13px]", mode === m ? "border-ink bg-ink text-white" : "border-line hover:bg-side")}>
-              <AppIcon name={icon} size="xs" />{label}
+              <AppIcon name={icon} />{label}
             </button>
           ))}
         </div>
@@ -321,7 +321,7 @@ export function AttendanceWorkspace({ classes, sessions, today, visionReady, ini
             <div className="flex flex-col gap-3">
               {!visionReady && <Notice tone="warn">Photo reading is not configured on this server (set GEMINI_API_KEY or ANTHROPIC_API_KEY). You can still upload: the photo is kept and you enter the attendance by hand.</Notice>}
               <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[10px] border border-dashed border-line px-6 py-10 text-center hover:bg-side">
-                <AppIcon name="photo" size="lg" />
+                <AppIcon name="photo" />
                 <span className="text-[13px] font-medium">{busy === "photo" ? "Reading the photo…" : "Choose a JPEG, PNG or WebP photo"}</span>
                 <span className="text-xs text-muted">Up to 10 MB. The original photo is stored unchanged.</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={!!busy}
